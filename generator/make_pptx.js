@@ -213,12 +213,15 @@ function build(L) {
       }
       case "predict": {
         s = content(sl.title);
-        s.addText(runs(sl.problem, { fontSize: 18, color: C.text1 }), { x: 0.5, y: 1.25, w: 9, h: 0.9, valign: "top", margin: 0, isTextBox: true });
+        // with an image: problem text and diagram side by side, shorter option cards (same text sizes)
+        const P = sl.image ? { cy: 3.0, ch: 2.0, ly: 3.05, lh: 0.75, ty: 3.85 } : { cy: 2.4, ch: 2.4, ly: 2.6, lh: 0.9, ty: 3.6 };
+        s.addText(runs(sl.problem, { fontSize: 18, color: C.text1 }), { x: 0.5, y: 1.25, w: sl.image ? 4.9 : 9, h: sl.image ? 1.6 : 0.9, valign: "top", margin: 0, isTextBox: true });
+        if (sl.image) img(s, sl.image, 5.6, 1.15, 3.9, 1.7);
         sl.options.forEach((o, i) => {
           const x = 0.5 + i * 3.07, w = 2.86;
-          card(s, x, 2.4, w, 2.4, C.background2, `option-${i}`);
-          s.addText("ABC"[i], { x, y: 2.6, w, h: 0.9, align: "center", fontSize: 44, bold: true, color: C.accent1, margin: 0, isTextBox: true, fontFace: "Cambria" });
-          s.addText(o, { x: x + 0.2, y: 3.6, w: w - 0.4, h: 0.9, align: "center", valign: "top", fontSize: 17, color: C.text1, margin: 0, isTextBox: true });
+          card(s, x, P.cy, w, P.ch, C.background2, `option-${i}`);
+          s.addText("ABC"[i], { x, y: P.ly, w, h: P.lh, align: "center", fontSize: 44, bold: true, color: C.accent1, margin: 0, isTextBox: true, fontFace: "Cambria" });
+          s.addText(o, { x: x + 0.2, y: P.ty, w: w - 0.4, h: 0.9, align: "center", valign: "top", fontSize: 17, color: C.text1, margin: 0, isTextBox: true });
         });
         break;
       }

@@ -30,9 +30,9 @@ Angus is teaching Stage 2 Physics for the first time. His feedback on the L1 Vec
 ## Files
 - `lessons.js`: all lesson content (slides, speaker notes, worksheet sections, answers). Exports an array of lessons. Lessons 1–4 done: L01 Vectors, L02 Constant acceleration, L03 Independence of motion, L04 Horizontal launch. L1 should be revised against the quality check above.
 - `markup.js`: tiny markup parser used by both builders. `$..$` = math (italic letters, `~` after a letter adds a vector arrow, `_` sub, `^` sup); outside math `^{..}` / `_{..}` and `**bold**`.
-- `make_pptx.js`: pptxgenjs deck builder. Masters DARK (title/summary, trajectory-dot motif) and CONTENT. Slide types: title, intentions, compare, cards, worked, workedImage, bulletsImage, formulas, symbols, steps, predict, check, summary.
+- `make_pptx.js`: pptxgenjs deck builder. Masters DARK (title/summary, trajectory-dot motif) and CONTENT. Slide types: title, intentions, compare, cards, worked, workedImage, bulletsImage, formulas, symbols, steps, predict (optional `image`, shown beside the problem), check, summary.
 - `make_docx.js`: docx-js builder for worksheet and ANSWERS. A4, Cambria headings, Calibri body, ruled answer lines, navy-header tables, answers mapped to question numbers.
-- `diagrams.py`: matplotlib (STIX font) diagrams → `img/`: components, plane, subtraction, vertical, trajectory_blank, trajectory_vectors, strobe, monkey, horizontal_launch, conventions.
+- `diagrams.py`: matplotlib (STIX font) diagrams → `img/`: number_line, components, components_vertical (angle φ from the vertical), plane, subtraction, car_vt (velocity–time graph), vertical, bridge, trajectory_blank, trajectory_vectors, two_balls_setup, strobe, two_motions, monkey, horizontal_launch, conventions.
 - `fix_ppr.py`: post-process the .pptx files (removes stray `<a:pPr>` that pptxgenjs writes after a paragraph's first run; fixes subscript baseline).
 
 ## Style conventions

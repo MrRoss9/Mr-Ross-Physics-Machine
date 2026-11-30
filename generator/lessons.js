@@ -39,7 +39,7 @@ const L1 = {
       notes: "This wording is taken directly from the top of the SACE formula sheet. Have students find it on their own copy. Units are written with spaces and negative indices, as on the sheet: m s^{−1}, m s^{−2}.",
     },
     {
-      type: "worked", title: "Adding vectors in one dimension",
+      type: "workedImage", title: "Adding vectors in one dimension", image: "number_line.png",
       problem: "A student walks 25.0 m east, then 40.0 m west. Find the distance travelled and the displacement.",
       steps: [
         "Choose east as positive",
@@ -47,7 +47,7 @@ const L1 = {
         "Displacement: $s~$ = (+25.0) + (−40.0) = −15.0 m",
         "Answer: displacement is 15.0 m west",
       ],
-      notes: "Emphasise that the sign is only meaningful once a positive direction is chosen and stated. The final answer should state direction in words.",
+      notes: "Emphasise that the sign is only meaningful once a positive direction is chosen and stated. The final answer should state direction in words. Read the number line with the class: each arrow starts where the previous one finished (head to tail), and the resultant runs from the start (0) to where the student ends up (−15). The distance (65.0 m) is the total length of both arrows, ignoring direction; the displacement (15.0 m west) is only the resultant arrow. This is the one-dimensional version of the head-to-tail addition on the next slide, and the same sign convention idea returns for vertical motion in Lesson 2 (up as positive).",
     },
     {
       type: "workedImage", title: "Adding perpendicular vectors", image: "plane.png",
@@ -68,7 +68,17 @@ const L1 = {
         "$θ$ is the angle to the horizontal",
         "The components can be treated separately, which is the key idea for projectiles",
       ],
-      notes: "Link to Stage 1 trigonometry. Make sure students use the angle to the horizontal, as the formula sheet defines it. If an angle is given from the vertical, they must convert it first.",
+      notes: "Link to Stage 1 trigonometry. Make sure students use the angle to the horizontal, as the formula sheet defines it. If an angle is given from the vertical, the formulas change: see the next slide.",
+    },
+    {
+      type: "bulletsImage", title: "When the angle is given from the vertical", image: "components_vertical.png",
+      bullets: [
+        "Some questions give the angle from the vertical; we call it $φ$ (phi) so it is not confused with $θ$",
+        "The side next to $φ$ is now vertical: $v_V = v cos φ$",
+        "The side opposite $φ$ is horizontal: $v_H = v sin φ$",
+        "Or convert first: $θ$ = 90° − $φ$, then use the formula sheet as printed",
+      ],
+      notes: "Why this slide matters: the formula sheet prints v_H = v cos θ and v_V = v sin θ with θ defined as the angle to the horizontal. Neither v_H = v sin φ nor v_V = v cos φ is on the sheet; students must work them out from the triangle each time. The rule that always works is 'cos goes with the side next to the angle, sin goes with the side opposite'. When the angle is measured from the vertical, the vertical side is next to it, so the vertical component gets cos and the horizontal component gets sin, the opposite of the formula sheet. The two approaches agree because sin φ = cos(90° − φ) = cos θ. Example: 10.0 m s^{−1} at 30.0° from the vertical gives v_H = 10.0 sin 30.0° = 5.00 m s^{−1} and v_V = 10.0 cos 30.0° = 8.66 m s^{−1}; converting first, θ = 60.0° and v_H = 10.0 cos 60.0° = 5.00 m s^{−1}, the same. φ is our label, not a formula sheet symbol, so students should define it in their working (for example 'φ = angle from the vertical'). Common error: using the formula sheet expressions with the angle from the vertical, which swaps the components. Safest habit to recommend: convert to the angle to the horizontal first. This appears again with angled launches (Lessons 6–8) and with banked curves and forces on slopes later in the course.",
     },
     {
       type: "worked", title: "Worked example: components",
@@ -123,6 +133,8 @@ const L1 = {
     },
     {
       head: "B. Vectors in one dimension",
+      intro: "The number line shows question 1, taking east as positive. Use it to check your answer.",
+      image: { file: "number_line.png", w: 440 },
       qs: [
         { q: "A student walks 25.0 m east, then 40.0 m west. Find (a) the distance travelled and (b) the displacement.", lines: 4 },
         { q: "A ball travelling at 6.00 m s^{−1} to the right hits a wall and rebounds at 4.00 m s^{−1} to the left. Taking right as positive, find the change in velocity, $Δv~$.", lines: 4 },
@@ -227,15 +239,15 @@ const L2 = {
       notes: "Model this structure on the board for every worked example this week. It also suits the SAT, where clear working earns marks.",
     },
     {
-      type: "worked", title: "Worked example: a car accelerating",
+      type: "workedImage", title: "Worked example: a car accelerating", image: "car_vt.png",
       problem: "A car speeds up uniformly from 12.0 m s^{−1} to 27.0 m s^{−1} in 6.00 s. Find its acceleration and the distance it travels.",
       steps: [
         "Knowns: $v_0$ = 12.0 m s^{−1}, $v$ = 27.0 m s^{−1}, $t$ = 6.00 s",
-        "$v = v_0 + at$, so $a$ = (27.0 − 12.0) ⁄ 6.00 = 2.50 m s^{−2}",
+        "$v = v_0 + at$, so $a$ = (27.0 − 12.0) ⁄ 6.00 = 2.50 m s^{−2}",
         "$s = v_0t + ½at^2$ = 12.0 × 6.00 + ½ × 2.50 × 6.00^{2}",
         "$s$ = 117 m",
       ],
-      notes: "Ask students to check the distance using v^2 = v_0^2 + 2as as well. Both routes give 117 m.",
+      notes: "Ask students to check the distance using v^2 = v_0^2 + 2as as well. Both routes give 117 m. The velocity–time graph gives a third check. 'Uniformly' means constant acceleration, so the graph is a straight line. Its gradient is Δv ⁄ Δt = 15.0 ⁄ 6.00 = 2.50 m s^{−2}, which is a = Δv ⁄ Δt from the formula sheet. The area under the line is the displacement: here a trapezium, ½(12.0 + 27.0)(6.00) = 117 m. The area rule is not on the formula sheet; it follows from displacement = average velocity × time, and for constant acceleration the average velocity is halfway between v_0 and v. Common error: students find the area of the triangle only (45.0 m) and forget the rectangle underneath, which is the distance the car would have covered at a steady 12.0 m s^{−1}. Graph analysis like this is used again in the practice investigation (Lessons 15–16).",
     },
     {
       type: "bulletsImage", title: "Vertical motion under gravity", image: "vertical.png",
@@ -259,7 +271,7 @@ const L2 = {
       notes: "By symmetry the ball returns to the hand after 2 × 1.43 = 2.86 s, moving at 14.0 m s^{−1} downwards.",
     },
     {
-      type: "worked", title: "Worked example: dropped from a bridge",
+      type: "workedImage", title: "Worked example: dropped from a bridge", image: "bridge.png",
       problem: "A stone is dropped from a bridge and hits the water 2.40 s later. Find the height of the bridge and the stone's velocity on impact.",
       steps: [
         "Up positive: $v_0$ = 0, $a$ = −9.80 m s^{−2}, $t$ = 2.40 s",
@@ -267,7 +279,7 @@ const L2 = {
         "$v = v_0 + at$ = (−9.80)(2.40) = −23.5 m s^{−1}",
         "Height 28.2 m; velocity 23.5 m s^{−1} downwards",
       ],
-      notes: "The negative signs mean below the starting point and downwards. Convert signs back into words in the final answer.",
+      notes: "The negative signs mean below the starting point and downwards. Convert signs back into words in the final answer. Point to the diagram: the orange arrow fixes up as positive, so the displacement arrow (bridge to water) and the velocity arrow both point the negative way. 'Dropped' means released from rest, so v_0 = 0; questions rarely say this explicitly. We assume no air resistance, so a = −9.80 m s^{−2} for the whole fall. The height of the bridge is a distance (a positive size); the displacement is −28.2 m. Students should give the height as 28.2 m, not −28.2 m.",
     },
     {
       type: "check", title: "True or false?",
@@ -362,10 +374,10 @@ const L3 = {
     { type: "title" },
     { type: "intentions" },
     {
-      type: "predict", title: "Predict: which lands first?",
+      type: "predict", title: "Predict: which lands first?", image: "two_balls_setup.png",
       problem: "Two identical balls leave the same height at the same instant. Ball 1 is dropped. Ball 2 is launched horizontally.",
       options: ["Ball 1 lands first", "Ball 2 lands first", "They land at the same time"],
-      notes: "Run a two-ball drop demonstration (or flick a coin off a ruler while another drops). Collect predictions first: a show of hands or mini whiteboards. Listen for the sound of both landing together.",
+      notes: "Run a two-ball drop demonstration (or flick a coin off a ruler while another drops). Collect predictions first: a show of hands or mini whiteboards. Listen for the sound of both landing together. The diagram deliberately shows only the starting positions: both balls at the same height, Ball 2 moving horizontally (orange arrow), Ball 1 released from rest. It shows no paths or landing points, so it does not give the answer away. 'Dropped' means released from rest (zero initial velocity); 'launched horizontally' means the initial velocity has no vertical component. Answer (reveal on the next slide): C, they land at the same time, assuming no air resistance.",
     },
     {
       type: "bulletsImage", title: "They land together", image: "strobe.png",
@@ -405,15 +417,15 @@ const L3 = {
       notes: "The subject outline lists this as a possible context. Without gravity the dart would travel along the line of aim; with gravity both the dart and the monkey fall ½gt^{2} below where they would have been. Demonstrations and simulations are widely available.",
     },
     {
-      type: "worked", title: "Worked example: two motions, one time",
+      type: "workedImage", title: "Worked example: two motions, one time", image: "two_motions.png",
       problem: "A ball is launched horizontally at 4.00 m s^{−1}. Find its horizontal displacement, vertical velocity and vertical displacement after 0.200 s.",
       steps: [
-        "Horizontal ($a$ = 0): $s$ = $v_H t$ = 4.00 × 0.200 = 0.800 m",
+        "Horizontal ($a$ = 0): $s$ = $v_H t$ = 4.00 × 0.200 = 0.800 m",
         "Vertical ($v_0$ = 0): $v = v_0 + at$ = (−9.80)(0.200) = −1.96 m s^{−1}",
         "Vertical: $s = v_0t + ½at^2$ = ½(−9.80)(0.200)^{2} = −0.196 m",
         "0.800 m across; 1.96 m s^{−1} downwards; 0.196 m below the start",
       ],
-      notes: "Horizontally, s = v_0t + ½at^2 with a = 0 becomes s = v_H t. Keep the two columns of working separate. Next lesson extends this to find time of flight and range.",
+      notes: "Horizontally, s = v_0t + ½at^2 with a = 0 becomes s = v_H t. Keep the two columns of working separate. Next lesson extends this to find time of flight and range. Up is positive throughout (as in Lessons 1–3), and we assume no air resistance. The diagram is a multi-image: the ball's position every 0.100 s. Point out that each horizontal step is the same (0.400 m every 0.100 s, because v_H is constant) while each vertical step is bigger than the last (because the ball is accelerating downwards). The labelled values at 0.200 s are the answers to this example: 0.800 m across and 0.196 m below the start. 'Launched horizontally' means the vertical v_0 is zero, which is why the vertical working starts from v_0 = 0. Neither s = v_H t nor s = ½at^{2} is printed on the formula sheet; both come from s = v_0t + ½at^{2}.",
     },
     {
       type: "check", title: "True or false?",
@@ -469,7 +481,8 @@ const L3 = {
     },
     {
       head: "D. Two motions, one time",
-      intro: "A ball is launched horizontally at 4.00 m s^{−1}. Take up as positive and ignore air resistance.",
+      intro: "A ball is launched horizontally at 4.00 m s^{−1}. Take up as positive and ignore air resistance. The diagram shows the ball every 0.100 s, with the values at 0.200 s from the worked example labelled.",
+      image: { file: "two_motions.png", w: 440 },
       qs: [
         { q: "Complete the table.", lines: 0, table: {
           cols: ["$t$ (s)", "horizontal displacement (m)", "vertical velocity (m s^{−1})", "vertical displacement (m)"],
