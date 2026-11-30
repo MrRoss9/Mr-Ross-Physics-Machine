@@ -8,16 +8,16 @@ Online notes, worked examples and practice for SACE Stage 1 and Stage 2 Physics.
 - Data is kept in Netlify Blobs (built into Netlify, no extra account): stores `codes`, `progress`, `usage`, `ratelimit`.
 
 ## Deploy (once)
-1. Install Node.js, then in this folder run `npm install`.
-2. `npx netlify login`, then `npx netlify init` and create a new site.
-3. In the Netlify dashboard, Site configuration > Environment variables, add:
-   - `ANTHROPIC_API_KEY` your key from the Claude Console
-   - `SESSION_SECRET` any random string of 32+ characters (signs sign-in sessions; changing it signs everyone out)
+1. In Netlify, choose **Add new site > Import an existing project**, connect GitHub and pick the `physics-machine` repository.
+2. Set **Base directory** to `site`. Leave the other build settings as Netlify fills them in from `netlify.toml`.
+3. In Site configuration > Environment variables, add:
+   - `ANTHROPIC_API_KEY` your key from the Claude Console (Physics Machine workspace), marked as secret
+   - `SESSION_SECRET` any random string of 40+ characters (signs sign-in sessions; changing it signs everyone out)
    - `TEACHER_KEY` a password of 12+ characters for /teacher.html
    - optional: `CLAUDE_MODEL` (default `claude-sonnet-5-5`), `ASK_DAILY_LIMIT` (default 20 questions per student per day), `SESSION_DAYS` (default 120)
-4. `npx netlify deploy --prod`.
+4. Trigger a deploy so the functions pick up the variables. After that, every merge to `main` that changes something in `site/` redeploys automatically.
 
-Netlify Drop (drag and drop) won't work: the functions need `npm install` to build.
+Netlify Drop (drag and drop) won't work: the functions have to be built.
 
 ## Using it
 - Go to `/teacher.html`, enter your teacher key, make codes for a class, download the CSV and add names in your own spreadsheet (keep it in OneDrive, not on the site).

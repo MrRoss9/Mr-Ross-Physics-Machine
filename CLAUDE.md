@@ -1,0 +1,33 @@
+# Physics Machine
+
+Angus's SACE Physics resources: lesson slides, worksheets and answers for Stage 2 Physics, and the Physics Machine website for Stage 1 and Stage 2 students. Angus is teaching Stage 2 Physics for the first time in 2027 (Para Hills, South Australia).
+
+## Folders
+- `generator/` builds each Stage 2 lesson: slides (.pptx), worksheet (.docx) and ANSWERS (.docx). Read `generator/README.md` before changing it.
+- `site/` the website, deployed by Netlify from the `main` branch (Netlify base directory: `site`). Read `site/README.md`.
+- `reference/` the authorities: `formula-sheet-notation.md` (every symbol, constant and unit), `term-1-2027-plan.md` (lesson numbers and titles), `stepping-into-year-12.md` (what students were told in orientation), `stage-1-handover.md` (Stage 1 notation and course sequence).
+- `.claude/skills/physics-machine-lesson/` the process for building or revising a lesson. Follow it for every lesson.
+
+## Standing rules
+- Follow the SACE Stage 2 Physics subject outline and teach topics in outline order. Lesson numbers and titles come from the term plan.
+- Use symbols, notation and constants exactly as on the SACE Stage 2 Physics Formula Sheet (2025): arrows on vectors, v₀ not u, s not x or d, v_H = v cos θ with θ to the horizontal, units with spaces and negative indices (m s⁻¹), g = 9.80 m s⁻², 3 significant figures. Stage 1 work follows the Stage 1 formula sheet (see `reference/stage-1-handover.md`).
+- Sign conventions: L1–L3 use up as positive. From L4, both conventions are taught. Every worked solution and answer states its convention in its first line, final answers give directions in words, and answer sheets accept either convention if stated and used consistently.
+- Worksheets are editable Word (.docx) files, each with a separate ANSWERS version. Direct-instruction slides are PowerPoint (.pptx).
+- Check every calculation with code before building.
+- Implicit-content check, required for every resource: ask "Is there anything that's implied but not explicitly stated in this content?" and make it explicit (why each step works, every assumption, definitions of terms and abbreviations, whether a relationship is on the formula sheet or derived, links to earlier and later lessons and assessments, and teacher background in speaker notes). List what was made explicit when reporting back.
+
+## Where finished lessons go
+Build straight into Angus's OneDrive, never into this repository:
+`C:\Users\ros4802778\OneDrive - Department for Education\Year 12 Physics\Topic N <name>\<subtopic>\Lxx <title>\`
+for example `...\Topic 1 Motion and relativity\1.1 Projectile motion\L05 Horizontal launch problems\`.
+Command: from `generator/`, `npm run build -- 5 "<that folder>"`. A revised resource replaces the old one in the same place.
+
+## Website changes
+- Never commit to `main` directly. Make a branch, commit, push, and open a pull request. Netlify posts a deploy preview link on the pull request; Angus checks it and merges to go live.
+- Preview deploys share the live data store. Test with a test code Angus has made, never a student's code.
+- Secrets (`ANTHROPIC_API_KEY`, `SESSION_SECRET`, `TEACHER_KEY`) live only in Netlify's environment variables. Never write them into any file in this repository.
+- Practice questions are generated and marked by code (`site/public/engine.js` and `site/public/content/`). Claude is used only for Ask Claude (`site/netlify/functions/ask.mjs`).
+- The site stores codes, never student names.
+
+## Keeping things in step
+Decisions are often made in Angus's claude.ai project chat. When a decision changes how resources are built (notation, conventions, sequence, file locations), record it here or in the relevant README or reference file in the same pull request, so the next session sees it.

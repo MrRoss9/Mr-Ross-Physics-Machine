@@ -1,0 +1,12 @@
+node_modules/
+generator/img/
+generator/out/
+*.pptx
+*.docx
+*.pdf
+.env
+.env.*
+.netlify/
+.DS_Store
+Thumbs.db
+~$*
