@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Physics Machine: teacher</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  main { max-width: 64rem; }
+  .gen { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; margin: 1rem 0 2rem; }
+  .gen label { display: grid; gap: .25rem; font-size: .9rem; color: var(--muted); }
+  .gen .field { width: auto; }
+  .wrap { overflow-x: auto; }
+  table.codes { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  table.codes th, table.codes td { border-bottom: 1px solid var(--rule); padding: .5rem .6rem; text-align: left; white-space: nowrap; }
+  table.codes th { color: var(--muted); font-weight: 700; }
+  table.codes td.code { letter-spacing: .06em; font-weight: 700; }
+  tr.revoked td { color: var(--muted); text-decoration: line-through; }
+  tr.revoked td:last-child { text-decoration: none; }
+  .msg { min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Student codes</h1>
+  <section id="keybox">
+    <p>Enter the teacher key you set in Netlify (the <code>TEACHER_KEY</code> environment variable). It is kept only for this browser tab.</p>
+    <form id="keyform" class="gen"><label>Teacher key<input class="field" id="key" type="password" autocomplete="current-password" required></label><button class="btn" type="submit">Open</button></form>
+  </section>
+  <section id="panel" hidden>
+    <p class="muted">The site stores codes, not names. Download the list, add names in your own spreadsheet, and keep that spreadsheet off this site.</p>
+    <h2>Make new codes</h2>
+    <form id="genform" class="gen">
+      <label>Course<select class="field" id="course"><option value="S1">Stage 1 Physics</option><option value="S2">Stage 2 Physics</option></select></label>
+      <label>Class label (no names)<input class="field" id="group" placeholder="e.g. 11PHY-A 2027" maxlength="40"></label>
+      <label>How many<input class="field" id="count" type="number" min="1" max="40" value="25"></label>
+      <button class="btn" type="submit">Make codes</button>
+    </form>
+    <div class="tools"><button class="btn quiet" id="csv" type="button">Download active codes (CSV)</button><button class="btn quiet" id="refresh" type="button">Refresh</button></div>
+    <p class="msg" id="msg" role="status"></p>
+    <div class="wrap"><table class="codes"><thead><tr><th>Code</th><th>Class</th><th>Status</th><th>Last sign-in</th><th>Questions</th><th>Right first time</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+</main>
+<script type="module" src="/teacher.js"></script>
+</body>
+</html>

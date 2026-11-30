@@ -1,0 +1,252 @@
+import { check } from "./engine.js";
+import * as S1Skills from "./content/s1-scientific-skills.js";
+
+// Course registry. Add units here as they are built.
+const COURSES = {
+  S1: { name: "Stage 1 Physics", units: [S1Skills] },
+  S2: { name: "Stage 2 Physics", units: [] },
+};
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const app = $("#app");
+const SESSION_KEY = "pm-session";
+const STREAK_GOAL = 10;
+
+let session = load(SESSION_KEY);
+let progress = { skills: {}, lessons: {} };
+let saveTimer = null;
+
+function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked: carry on */ } }
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "content-type": "application/json", ...(session ? { authorization: `Bearer ${session.token}` } : {}), ...(opts.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== "/api/login") { signOut(data.error); throw new Error(data.error); }
+  if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
+  return data;
+}
+
+// ---------- progress: saved locally at once, synced to the server shortly after ----------
+function localKey() { return `pm-progress-${session.code}`; }
+async function loadProgress() {
+  const local = load(localKey());
+  try {
+    const remote = await api("/api/progress");
+    progress = newer(remote, local) || { skills: {}, lessons: {} };
+  } catch { progress = local || { skills: {}, lessons: {} }; }
+  progress.skills ||= {}; progress.lessons ||= {};
+}
+function newer(a, b) {
+  if (!a || !a.updated) return b; if (!b || !b.updated) return a;
+  return a.updated >= b.updated ? a : b;
+}
+function saveProgress() {
+  progress.updated = new Date().toISOString();
+  store(localKey(), progress);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => api("/api/progress", { method: "PUT", body: JSON.stringify(progress) }).catch(() => {}), 1500);
+}
+
+// ---------- sign in / out ----------
+function signOut(msg) {
+  localStorage.removeItem(SESSION_KEY);
+  session = null;
+  location.hash = "#/";
+  renderSignIn(msg);
+}
+$("#signout").addEventListener("click", () => signOut());
+
+function arcSVG(n, cls, lit = n) {
+  let dots = "";
+  for (let k = 0; k < n; k++) {
+    const t = k / (n - 1), x = 10 + t * 380, y = 110 - 400 * t * (1 - t);
+    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${cls === "arc" ? 5 + t * 3 : 9}" ${k < lit ? 'class="lit"' : ""} ${cls === "arc" ? `opacity="${(0.25 + 0.75 * t).toFixed(2)}"` : ""}/>`;
+  }
+  return `<svg class="${cls}" viewBox="0 0 400 125" aria-hidden="true">${dots}</svg>`;
+}
+
+function renderSignIn(msg = "") {
+  $("#bar").hidden = true;
+  app.innerHTML = `
+  <section class="signin">
+    ${arcSVG(13, "arc")}
+    <h1>Physics Machine</h1>
+    <p class="muted">Notes, worked examples and practice for SACE Physics. Your work saves as you go and follows you to any device.</p>
+    <form id="signin" novalidate>
+      <label for="code">Enter the code your teacher gave you</label>
+      <input class="field code-field" id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="S1-XXXX-XXXX" required>
+      <button class="btn" type="submit">Sign in</button>
+      <p class="err" id="err" role="alert">${esc(msg)}</p>
+    </form>
+  </section>`;
+  $("#signin").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || $("#signin button");
+    btn.disabled = true; $("#err").textContent = "";
+    try {
+      const d = await api("/api/login", { method: "POST", body: JSON.stringify({ code: $("#code").value }) });
+      session = { token: d.token, code: d.code, course: d.course, exp: d.exp };
+      store(SESSION_KEY, session);
+      await start();
+    } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
+  });
+  $("#code").focus();
+}
+
+// ---------- routing ----------
+async function start() {
+  if (!session || session.exp < Date.now()) return renderSignIn(session ? "Your session has ended. Enter your code again." : "");
+  $("#bar").hidden = false;
+  $("#who").textContent = `${COURSES[session.course]?.name || ""} · ${session.code}`;
+  await loadProgress();
+  route();
+}
+window.addEventListener("hashchange", () => session && route());
+
+function route() {
+  const m = location.hash.match(/^#\/lesson\/([\w-]+)\/([\w-]+)/);
+  const course = COURSES[session.course];
+  if (m) {
+    const unit = course.units.find((u) => u.UNIT.id === m[1]);
+    const lesson = unit && unit.UNIT.lessons.find((l) => l.id === m[2]);
+    if (lesson) return renderLesson(unit, lesson);
+  }
+  renderHome(course);
+}
+
+// ---------- home ----------
+function lessonStat(unit, lesson) {
+  const lp = progress.lessons[`${unit.UNIT.id}/${lesson.id}`] || {};
+  if ((lp.best || 0) >= STREAK_GOAL) return `<span class="stat done">Run of ${STREAK_GOAL} reached</span>`;
+  if (lp.attempted) return `<span class="stat">${lp.correct || 0} of ${lp.attempted} right first time</span>`;
+  return `<span class="stat">Not started</span>`;
+}
+
+function renderHome(course) {
+  if (!course.units.length) {
+    app.innerHTML = `<h1>${course.name}</h1><p>Your teacher hasn't published any units here yet. Check back soon.</p>`;
+    return;
+  }
+  app.innerHTML = course.units.map((unit) => `
+    <section class="unit-head">
+      <h1>${unit.UNIT.title}</h1>
+      <p class="muted">${unit.UNIT.blurb}</p>
+      <ol class="lessons">
+        ${unit.UNIT.lessons.map((l, k) => `<li><a href="#/lesson/${unit.UNIT.id}/${l.id}"><span class="n">${k + 1}</span><span class="lt">${l.title}</span>${lessonStat(unit, l)}</a></li>`).join("")}
+      </ol>
+    </section>`).join("");
+  app.focus();
+}
+
+// ---------- lesson ----------
+function renderLesson(unit, lesson) {
+  const key = `${unit.UNIT.id}/${lesson.id}`;
+  const lp = (progress.lessons[key] ||= { attempted: 0, correct: 0, streak: 0, best: 0 });
+  const ex = lesson.example;
+  app.innerHTML = `
+    <a class="back" href="#/">All lessons</a>
+    <h1>${lesson.title}</h1>
+    <article class="notes">${lesson.notes}</article>
+    ${ex ? `<section class="example"><h3>Worked example</h3><p class="q">${ex.q}</p><ol>${ex.steps.map((s) => `<li>${s}</li>`).join("")}</ol></section>` : ""}
+    <h2>Practice</h2>
+    <p class="muted">New questions every time. Get ${STREAK_GOAL} right first time in a row to complete the run.</p>
+    <section class="practice" aria-live="polite">
+      <div class="practice-head">
+        <div class="streak-label"><span id="streak-text"></span></div>
+        <div id="streak-arc"></div>
+      </div>
+      <div id="qbox"></div>
+    </section>
+    <h2>Ask Claude</h2>
+    <section class="ask">
+      <p class="muted">Stuck on an idea from this lesson? Ask a question. Claude will help you think it through rather than just giving the answer. Don't include your name or other personal details.</p>
+      <label for="askq" class="muted">Your question</label>
+      <textarea id="askq" class="field" maxlength="1000"></textarea>
+      <div class="tools"><button class="btn quiet" id="askbtn" type="button">Ask Claude</button><span class="hint" id="askinfo"></span></div>
+      <div id="askreply"></div>
+    </section>`;
+  window.scrollTo(0, 0);
+  app.focus();
+  drawStreak(lp);
+  newQuestion(lesson, lp);
+  $("#askbtn").addEventListener("click", () => ask(lesson));
+}
+
+function drawStreak(lp) {
+  $("#streak-arc").innerHTML = arcSVG(STREAK_GOAL, "streak", Math.min(lp.streak, STREAK_GOAL));
+  $("#streak-text").textContent = lp.best >= STREAK_GOAL
+    ? `Run complete. Current run: ${lp.streak}`
+    : `Run: ${lp.streak} of ${STREAK_GOAL}`;
+}
+
+function newQuestion(lesson, lp) {
+  const unit = COURSES[session.course].units.find((u) => u.UNIT.lessons.includes(lesson));
+  const skill = lesson.skills[Math.floor(Math.random() * lesson.skills.length)];
+  const q = unit.GENERATORS[skill]();
+  let tries = 0;
+  const box = $("#qbox");
+  box.innerHTML = `
+    <p class="q">${q.html}</p>
+    <form class="answer-row" id="ansform" novalidate>
+      <input class="field" id="ans" inputmode="${q.kind === "integer" ? "numeric" : "text"}" autocomplete="off" aria-label="Your answer">
+      <span class="unit">${q.unit || ""}</span>
+      <button class="btn" type="submit">Check</button>
+    </form>
+    ${q.kind === "integer" ? "" : `<p class="hint">Type powers of ten like 6.5e-7 or 6.5 × 10^-7.</p>`}
+    <div id="fb"></div>
+    <div class="tools"><button class="btn quiet" id="showsol" type="button">Show worked solution</button><button class="btn quiet" id="next" type="button">Next question</button></div>
+    <div class="sol" id="sol" hidden><ol>${q.solution.map((s) => `<li>${s}</li>`).join("")}</ol></div>`;
+  $("#ans").focus();
+
+  const skillStats = (progress.skills[skill] ||= { attempted: 0, correct: 0 });
+  let finished = false;
+  const record = (first, ok) => {
+    if (!first) return;
+    lp.attempted++; skillStats.attempted++;
+    if (ok) { lp.correct++; skillStats.correct++; lp.streak++; lp.best = Math.max(lp.best, lp.streak); }
+    else lp.streak = 0;
+    drawStreak(lp);
+    saveProgress();
+  };
+
+  $("#ansform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (finished) return newQuestion(lesson, lp);
+    const r = check(q, $("#ans").value);
+    if (r.status === "invalid") { $("#fb").innerHTML = `<div class="fb invalid">${esc(r.msg)}</div>`; return; }
+    tries++;
+    record(tries === 1, r.status === "correct");
+    $("#fb").innerHTML = `<div class="fb ${r.status}">${esc(r.msg)}${r.status !== "correct" && tries >= 2 ? " Open the worked solution if you're stuck." : ""}</div>`;
+    if (r.status === "correct") {
+      finished = true;
+      $("#sol").hidden = false;
+      $("#ansform button").textContent = "Next question";
+    }
+  });
+  $("#showsol").addEventListener("click", () => {
+    if (tries === 0) record(true, false); // seeing the solution first counts as not right first time
+    tries = Math.max(tries, 1);
+    $("#sol").hidden = false;
+  });
+  $("#next").addEventListener("click", () => {
+    if (tries === 0) record(true, false);
+    newQuestion(lesson, lp);
+  });
+}
+
+async function ask(lesson) {
+  const q = $("#askq").value.trim();
+  const btn = $("#askbtn");
+  if (q.length < 3) { $("#askinfo").textContent = "Type a question first."; return; }
+  btn.disabled = true; $("#askinfo").textContent = "Claude is thinking…";
+  try {
+    const d = await api("/api/ask", { method: "POST", body: JSON.stringify({ question: q, lesson: lesson.title }) });
+    $("#askreply").innerHTML = `<div class="reply">${esc(d.answer)}</div>`;
+    $("#askinfo").textContent = `${d.remaining} question${d.remaining === 1 ? "" : "s"} left today.`;
+  } catch (err) { $("#askinfo").textContent = err.message; }
+  btn.disabled = false;
+}
+
+start();
