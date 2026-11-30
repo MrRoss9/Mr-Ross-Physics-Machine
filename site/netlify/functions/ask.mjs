@@ -14,11 +14,24 @@ function system(course, lesson) {
     `The student is currently working on: ${lesson || "a general physics question"}.`,
     "Your job is to build understanding, not to hand over answers. For a calculation the student is practising, give the next step or a hint and ask them to try it; give a full worked solution only if they have clearly attempted it or explicitly ask to check their working.",
     "Make every assumption and reason explicit: say why a step works, not just what it is.",
-    "Keep answers under 200 words. Write plain text with Unicode symbols (×, ², ⁻¹, θ, Δ). Do not use LaTeX or Markdown headings.",
+    "Keep answers under 200 words. If you use a numbered list, keep it to at most four short items. Write plain text with Unicode symbols (×, ², ⁻¹, θ, Δ). Do not use LaTeX, Markdown headings, bold or tables.",
     "Stay within physics and the maths needed for it. If asked about anything else, say this tool is for physics questions.",
     "Never ask for or repeat personal details. If a student seems upset or unsafe, say kindly that they should talk to their teacher, a school counsellor or another trusted adult.",
     "If you are not sure of something, say so rather than guessing.",
   ].join("\n");
+}
+
+// Remove Markdown markers the page would otherwise show literally.
+function plain(text) {
+  return text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").replace(/^#{1,6}\s+/gm, "");
+}
+
+// A reply cut off at the length limit: drop the unfinished last line (for example a list number with nothing after it).
+export function trimToComplete(text) {
+  const lines = text.trimEnd().split("\n");
+  const unfinished = (l) => /^(\d+[.)]|[-•*])?$/.test(l) || !/[.!?)]$/.test(l);
+  while (lines.length > 1 && unfinished(lines[lines.length - 1].trim())) lines.pop();
+  return lines.join("\n").trimEnd();
 }
 
 export default async (req) => {
@@ -48,7 +61,7 @@ export default async (req) => {
     },
     body: JSON.stringify({
       model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5",
-      max_tokens: 600,
+      max_tokens: 1000,
       system: system(who.rec.course, String(lesson).slice(0, 120)),
       messages: [{ role: "user", content: q }],
     }),
@@ -58,7 +71,11 @@ export default async (req) => {
     return json({ error: "Claude couldn't answer just now. Try again in a minute." }, 502);
   }
   const data = await res.json();
-  const answer = (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
+  let answer = plain((data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim());
+  if (data.stop_reason === "max_tokens") {
+    console.warn("Ask Claude reply hit max_tokens", { lesson, length: answer.length });
+    answer = trimToComplete(answer) + "\n\n(That answer ran out of space. Ask a follow-up question for the rest.)";
+  }
   await usage.set(key, String(used + 1));
   return json({ answer, remaining: limit - used - 1 });
 };
