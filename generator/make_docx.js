@@ -144,7 +144,7 @@ function worksheet(L) {
   let qn = 0;
   for (const s of L.worksheet) {
     c.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [new D.TextRun({ text: s.head, font: "Cambria" })] }));
-    if (s.intro) c.push(P(s.intro, { spacing: { after: 120 } }));
+    if (s.intro) c.push(P(s.intro, { spacing: { after: 120 }, keepNext: !!s.image })); // keep an intro on the same page as its diagram
     if (s.image) c.push(image(s.image.file, s.image.w));
     if (s.table) { c.push(table(s.table)); c.push(new D.Paragraph({ children: [] })); }
     for (const q of s.qs || []) {
