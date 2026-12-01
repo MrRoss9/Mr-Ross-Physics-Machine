@@ -242,7 +242,7 @@ async function saveGame() {
 const st = { mode: "learn", style: { character: "teacher", colour: "amber", effect: "dots", seed: 1 }, free: { level: 1, best: 0, shots: 0, limit: 0 }, unl: { smashed: 0 }, level: 0, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, targets: [], stars: [], queue: [], qi: 0, tries: 0, wrong: 0, debris: [], landed: false, last: 0, extra: {} };
 const L = () => LEVELS[st.level];
 function starsText() { const n = st.stars.reduce((a, b) => a + (b || 0), 0); $("#stars").textContent = n ? `${n} ★` : ""; }
-const learnDone = () => LEVELS.every((_, i) => st.stars[i]);
+const learnDone = () => !!(session && session.preview) || LEVELS.every((_, i) => st.stars[i]);
 
 // A target is a column of blocks with a mug on top. Blocks alternate wood and glass.
 // mats: one material per block from the ground up ("wood", "glass" or "stone"); hasMug false makes a wall.
@@ -269,8 +269,21 @@ function loadLevel(i, note = "") {
   Object.assign(st, { level: i, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, queue: [], qi: 0, tries: 0, wrong: 0, debris: [], extra: {} });
   placeTargets();
   $("#lv").textContent = `Learn · Level ${i + 1} of ${LEVELS.length} · ${SOLO[LEVELS[i].solo][0]}`;
-  if (L().kind === "predict") return predictPanel(note);
-  aimPanel(note); starsText();
+  if (L().kind === "predict") return predictPanel(note + previewBar());
+  aimPanel(note + previewBar()); starsText(); wirePreview();
+}
+// Teacher preview (switched on per code from the teacher page): jump to any level without changing saved progress.
+function previewBar() {
+  if (!session || !session.preview) return "";
+  const opts = (n) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  return `<div class="fb form"><b>Teacher preview.</b> Jump to Learn level <select id="pv-learn" class="field" style="width:auto;min-height:2.2rem">${opts(LEVELS.length)}</select>
+    or Freedom level <select id="pv-free" class="field" style="width:auto;min-height:2.2rem">${opts(30)}</select> <button class="btn quiet" id="pv-go" type="button">Go to Freedom level</button></div>`;
+}
+function wirePreview() {
+  const l = $("#pv-learn"); if (!l) return;
+  l.value = String(st.level + 1);
+  l.addEventListener("change", () => loadLevel(Number(l.value) - 1));
+  $("#pv-go").addEventListener("click", () => startFreedom(Number($("#pv-free").value)));
 }
 function aimPanel(msg = "") {
   const lv = L();
@@ -428,6 +441,7 @@ function correct(q) {
 }
 function levelClear(extraHtml = "") {
   const stars = st.wrong === 0 ? 3 : st.wrong === 1 ? 2 : 1;
+  if (session && session.preview) { st.phase = "cleared"; return previewClear(extraHtml); }
   st.stars[st.level] = Math.max(stars, st.stars[st.level] || 0); starsText(); st.phase = "cleared"; saveGame();
   const lv = L(), last = st.level === LEVELS.length - 1;
   $("#panel").innerHTML = `<h2>${lv.title}</h2><div class="fb correct">Level clear! ${"★".repeat(stars)}</div>${extraHtml}
@@ -453,7 +467,7 @@ function predictPanel(note = "") {
     <div class="shotinfo"><b>Given:</b> range = ${D.toFixed(1)} m; <span class=th>θ</span> = 45.0°; launched from ground level and lands at the same height; no air resistance; <i>g</i> = 9.80 m s<sup>−2</sup> downwards.</div>
     <form id="qf" novalidate><div class="fields"><label><span class="q">Launch speed</span><input class="field" id="a0" inputmode="decimal" autocomplete="off"><span class="unit">${MS}</span></label></div>
     <button class="btn" type="submit">Check my prediction</button></form><div id="fb"></div><div id="hints"></div><div class="sol" id="sol"></div>${resetLink()}`;
-  wireReset(); starsText();
+  wireReset(); starsText(); wirePreview();
   $("#qf").addEventListener("submit", (e) => { e.preventDefault(); predictCheck(); });
 }
 function predictCheck() {
@@ -625,6 +639,14 @@ function customPanel() {
   $("#gen").addEventListener("click", () => { st.style.seed = Math.floor(Math.random() * 1e9); st.style.character = "creature"; saveGame(); customPanel(); });
 }
 
+function previewClear(extraHtml) {
+  const lv = L(), last = st.level === LEVELS.length - 1;
+  $("#panel").innerHTML = `<h2>${lv.title}</h2><div class="fb correct">Level clear (teacher preview: progress not saved).</div>${extraHtml}
+    <div class="learned"><h3>What you just learned</h3>${lv.learned}</div>${goalBox(true)}
+    <div class="tools"><button class="btn" id="next" type="button">${last ? "Finish" : "Next level"}</button><button class="btn quiet" id="again" type="button">Play this level again (new mug spot)</button></div>`;
+  $("#next").addEventListener("click", () => (last ? finish() : loadLevel(st.level + 1)));
+  $("#again").addEventListener("click", () => loadLevel(st.level));
+}
 function finish() {
   const total = st.stars.reduce((a, b) => a + (b || 0), 0);
   st.phase = "done"; st.trails = []; st.cur = []; st.ball = null; st.targets = [];
