@@ -26,4 +26,4 @@ Netlify Drop (drag and drop) won't work: the functions have to be built.
 - End of year: "Delete" removes a code and all its saved work.
 
 ## Adding a unit
-Copy `public/content/s1-scientific-skills.js` as a pattern: export `UNIT` (lessons with notes, worked example and the skills each lesson practises) and `GENERATORS` (functions that return a fresh question with its answer, traps for common errors and a worked solution). Register it in `COURSES` at the top of `public/app.js`.
+Copy `public/content/s1-scientific-skills.js` as a pattern: export `UNIT` (its `intentions`, and lessons with `li`, `solo`, `sc`, `learned`, notes, worked example and the skills each lesson practises) and `GENERATORS` (functions that return a fresh question with its answer, traps for common errors and a worked solution; every question states its own givens). Register it in `COURSES` at the top of `public/app.js`. The lesson page shows the intentions, SOLO level and success criteria at the top and the "What you just learned" summary on completion (10 right first time in a row).

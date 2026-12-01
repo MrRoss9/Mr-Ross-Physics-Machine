@@ -20,7 +20,8 @@ function plain(x, n) {
   if (d) d = d.replace(/(\d{3})(?=\d)/g, "$1\u2009");
   return d ? `${w}.${d}` : w;
 }
-const nice = (x, n) => !(Math.abs(x) >= 100 && roundSF(x, n) % 10 === 0 && Number.isInteger(roundSF(x, n))); // avoid ambiguous trailing zeros
+// Reject answers whose written form would hide significant figures, e.g. 10 or 1500 to 2 sf (trailing zeros with no decimal point).
+const nice = (x, n) => { const str = roundSF(x, n).toPrecision(n); return !/e/.test(str) && (str.includes(".") || !/0$/.test(str)); };
 
 // ---------- prefixes (from the formula sheet) ----------
 const PREFIX = { T: 12, G: 9, M: 6, k: 3, c: -2, m: -3, "μ": -6, n: -9, p: -12, f: -15 };
@@ -249,6 +250,9 @@ function rearrange1Q() {
 }
 
 function rearrange2Q() {
+  for (;;) { const q = rearrange2Once(); if (nice(q.answer, 3)) return q; } // no ambiguous answers such as 160 to 3 sf
+}
+function rearrange2Once() {
   const g = 9.8;
   const t = rnd.pick(["ek_v", "ek_m", "ep_h", "v_t", "v_a", "v2_s", "v2_v", "s_t"]);
   const S = (x) => show(x);
@@ -291,8 +295,16 @@ const prefixTable = `<table class="data"><caption>Prefixes on your formula sheet
 export const UNIT = {
   id: "s1-skills", course: "S1", title: "Scientific skills",
   blurb: "The maths toolkit every Stage 1 Physics topic uses: units, prefixes, powers of ten, significant figures and rearranging formulas.",
+  // Unit learning intentions. Each lesson names the ones it works on (li), its SOLO level, its success criteria (sc)
+  // and a "What you just learned" summary (learned) shown when the lesson is completed.
+  intentions: [
+    "Convert measurements between units using SI prefixes and compound units.",
+    "Write and interpret numbers in scientific notation and to the correct number of significant figures.",
+    "Rearrange relationships from the formula sheet to find any quantity.",
+  ],
   lessons: [
-    { id: "units-1", title: "Converting units 1: prefixes", skills: ["prefix"],
+    { id: "units-1", li: [0], solo: "U", sc: [`I can state the power of ten for each prefix on the formula sheet.`, `I can convert a prefixed unit to its SI unit and back, and check the answer got bigger or smaller in the right direction.`], learned: `A prefix is shorthand for a power of ten, so <b>converting means replacing the prefix with its power of ten</b> (or dividing by it to go the other way). A quick size check catches most errors: a milliampere is smaller than an ampere, so the number of amperes must be smaller. Every formula on the sheet expects SI units, which is why this comes first in almost every problem.`,
+      title: "Converting units 1: prefixes", skills: ["prefix"],
       notes: `
 <p>Physics uses the <b>SI units</b>: metres (m), kilograms (kg), seconds (s), amperes (A) and the units built from them. The formulas on your formula sheet only give correct answers when every value is in SI units, so converting is usually your first step.</p>
 <p>A <b>prefix</b> in front of a unit is shorthand for a power of ten. The prefix table is printed on your formula sheet, so you don't need to memorise it, but you do need to use it fluently.</p>
@@ -301,21 +313,24 @@ ${prefixTable}
 <p>To convert <b>from</b> the SI unit to a prefixed unit, divide by the prefix's power of ten. For example, 0.0042 A ÷ 10<sup>−3</sup> = 4.2 mA.</p>
 <p class="note">Watch the case: m (milli, 10<sup>−3</sup>) and M (mega, 10<sup>6</sup>) differ by a factor of 10<sup>9</sup>. Micro is the Greek letter μ, not the letter u.</p>`,
       example: { q: `Convert 650 nm (the wavelength of red light) to metres.`, steps: [`n (nano) means × ${p10(-9)}.`, `650 nm = 650 × ${p10(-9)} m`, `= 6.50 × ${p10(-7)} m`] } },
-    { id: "units-2", title: "Converting units 2: compound units", skills: ["compound"],
+    { id: "units-2", li: [0], solo: "M", sc: [`I can convert speeds between km h<sup>−1</sup> and m s<sup>−1</sup>.`, `I can convert areas and volumes by squaring or cubing the prefix.`, `I can convert minutes and hours to seconds, and grams to kilograms.`], learned: `A compound unit is converted <b>one part at a time</b>: km h<sup>−1</sup> to m s<sup>−1</sup> changes kilometres to metres and hours to seconds, which is why you divide by 3.6. A squared or cubed unit squares or cubes its prefix, because an area is a length times a length. Time isn’t decimal, and the SI unit of mass is the kilogram.`,
+      title: "Converting units 2: compound units", skills: ["compound"],
       notes: `
 <p>Many quantities have units made from two or more SI units, such as speed in m s${u("^-1")} (metres per second) and density in kg m${u("^-3")}. On your formula sheet, units are written with a space between each part and a negative index instead of a slash: m s${u("^-1")}, not m/s. Write them the same way in your own work.</p>
 <p><b>Speeds.</b> To change km h${u("^-1")} to m s${u("^-1")}, convert both parts: 1 km = 1000 m and 1 h = 3600 s, so divide by 3.6. To go the other way, multiply by 3.6. A check: 100 km h${u("^-1")} is about 28 m s${u("^-1")}, a smaller number.</p>
 <p><b>Areas and volumes.</b> When a unit is squared or cubed, the prefix is squared or cubed too, because an area is a length times a length. 1 cm = 10<sup>−2</sup> m, so 1 cm${u("^2")} = (10<sup>−2</sup> m)${u("^2")} = 10<sup>−4</sup> m${u("^2")} and 1 cm${u("^3")} = 10<sup>−6</sup> m${u("^3")}. Converting only once is the most common error with areas.</p>
 <p><b>Time and mass.</b> Time is not a decimal unit: 1 min = 60 s and 1 h = 3600 s. The SI unit of mass is the kilogram, so masses in grams must be divided by 1000.</p>`,
       example: { q: `Convert 2.50 mm${u("^2")} to m${u("^2")}.`, steps: [`1 mm = ${p10(-3)} m`, `1 mm${u("^2")} = (${p10(-3)} m)${u("^2")} = ${p10(-6)} m${u("^2")}`, `2.50 mm${u("^2")} = 2.50 × ${p10(-6)} m${u("^2")}`] } },
-    { id: "sci-notation", title: "Scientific notation", skills: ["sci"],
+    { id: "sci-notation", li: [1], solo: "U", sc: [`I can write a number as <i>a</i> × 10<sup><i>n</i></sup> with 1 ≤ <i>a</i> &lt; 10.`, `I can convert a number in scientific notation back to ordinary form.`, `I can enter powers of ten on my calculator using the ×10<sup><i>x</i></sup> (EXP) key.`], learned: `Scientific notation writes any number as <b>a number between 1 and 10 times a power of ten</b>. The power counts how many places the decimal point moved: positive for numbers bigger than 10, negative for numbers smaller than 1. It also makes the number of significant figures unambiguous, which is why physics uses it.`,
+      title: "Scientific notation", skills: ["sci"],
       notes: `
 <p>Physics deals with very large and very small numbers: the charge on an electron is 0.000 000 000 000 000 160 C. <b>Scientific notation</b> writes these as a number between 1 and 10 multiplied by a power of ten: 1.60 × 10<sup>−19</sup> C.</p>
 <p>To write a number in scientific notation, move the decimal point until there is exactly one non-zero digit in front of it. Count how many places you moved it. That count is the power of ten: positive if the original number was bigger than 10, negative if it was smaller than 1.</p>
 <p>Scientific notation also shows significant figures clearly. 4500 m could have 2, 3 or 4 significant figures, but 4.50 × 10<sup>3</sup> m has exactly 3.</p>
 <p><b>On your calculator</b>, enter powers of ten with the ×10<sup>x</sup> (or EXP, or EE) key, not by typing × 10 ^. Typing 1.6 × 10 ^ −19 works on some calculators but breaks inside a division unless you add brackets. On this site you can type powers of ten as 1.6e-19 or 1.6 × 10^-19.</p>`,
       example: { q: `Write 0.000 652 m in scientific notation.`, steps: [`Move the decimal point 4 places right to get 6.52.`, `The number is smaller than 1, so the power is negative: 10<sup>−4</sup>.`, `0.000 652 m = 6.52 × 10<sup>−4</sup> m`] } },
-    { id: "sig-figs", title: "Significant figures", skills: ["sfcount", "sfround", "sfcalc"],
+    { id: "sig-figs", li: [1], solo: "M", sc: [`I can count the significant figures in a measurement using the rules for zeros.`, `I can round a number to a given number of significant figures.`, `I can give a calculated answer to the same number of significant figures as the least precise data.`], learned: `Significant figures show <b>how precisely something was measured</b>. Leading zeros only place the decimal point; zeros between digits, or after digits following a decimal point, were measured. A calculated answer can’t be more precise than the data it came from, so it takes the fewest significant figures in the data. Round once, at the end.`,
+      title: "Significant figures", skills: ["sfcount", "sfround", "sfcalc"],
       notes: `
 <p>The number of <b>significant figures</b> in a measurement shows how precisely it was measured. 2.5 m and 2.50 m are the same length, but 2.50 m tells you it was measured to the nearest centimetre.</p>
 <p><b>Rules for counting:</b></p>
@@ -323,21 +338,24 @@ ${prefixTable}
 <p><b>In calculations</b> (multiplying or dividing), give your answer to the same number of significant figures as the least precise value in the data. If a speed is calculated from 125 m (3 sf) and 6.2 s (2 sf), the answer has 2 sf. Keep all the digits on your calculator until the final step, then round once.</p>
 <p class="note">Your SACE answers usually use 3 significant figures, because most data in questions are given to 3. Check the data in each question rather than assuming.</p>`,
       example: { q: `A cyclist travels 125 m in 6.2 s. Calculate the average speed.`, steps: [`${i("v")} = ${frac(i("s"), i("t"))} = ${frac("125", "6.2")} = 20.16… m s${u("^-1")}`, `125 has 3 sf and 6.2 has 2 sf, so give 2 sf.`, `${i("v")} = 20 m s${u("^-1")} (2.0 × 10<sup>1</sup> m s${u("^-1")} shows the 2 sf unambiguously)`] } },
-    { id: "rearranging-1", title: "Rearranging formulas 1", skills: ["rearrange1"],
+    { id: "rearranging-1", li: [2], solo: "M", sc: [`I can make any quantity the subject of a one-step formula by doing the same thing to both sides.`, `I can rearrange first, then substitute values with units.`], learned: `Rearranging is <b>undoing operations in reverse, doing the same to both sides</b>: if the quantity is multiplied, divide both sides; if it is divided, multiply both sides. Rearranging before substituting keeps your working clear for a marker and avoids rounding errors.`,
+      title: "Rearranging formulas 1", skills: ["rearrange1"],
       notes: `
 <p>Every relationship on your formula sheet can be rearranged to make any quantity the subject. Rearranging <b>before</b> substituting numbers keeps your working clear and lets markers follow your method.</p>
 <p>The rule is to do the same thing to both sides, undoing operations in reverse order. If the quantity you want is divided by something, multiply both sides by it. If it is multiplied by something, divide both sides by it.</p>
 <p>For ${i("v")} = ${frac(i("s"), i("t"))}: to find ${i("s")}, multiply both sides by ${i("t")} to get ${i("s")} = ${i("vt")}. To find ${i("t")}, first multiply by ${i("t")} (${i("vt")} = ${i("s")}), then divide by ${i("v")}: ${i("t")} = ${frac(i("s"), i("v"))}.</p>
 <p>Write fractions as fractions in your working, not with a slash, as the formula sheet does. A quick check after rearranging: substitute simple numbers (like 2 and 3) into both versions and make sure they agree.</p>`,
       example: { q: `Using ${i("R")} = ${frac(i("V"), i("I"))}, find ${i("I")} when ${i("V")} = 12.0 V and ${i("R")} = 47.0 Ω.`, steps: [`Multiply both sides by ${i("I")}: ${i("IR")} = ${i("V")}`, `Divide both sides by ${i("R")}: ${i("I")} = ${frac(i("V"), i("R"))}`, `${i("I")} = ${frac("12.0", "47.0")} = 0.255 A`] } },
-    { id: "rearranging-2", title: "Rearranging formulas 2", skills: ["rearrange2"],
+    { id: "rearranging-2", li: [2], solo: "R", sc: [`I can rearrange formulas with squares, square roots, halves and added terms, undoing them in the right order.`, `I can use brackets on my calculator so the whole numerator is divided.`], learned: `With two or more steps, <b>the order matters</b>: undo addition and subtraction first, then multiplication and division, then powers and roots last. This links the one-step rule to the order of operations, and it’s why (<i>v</i> − <i>v</i><sub>0</sub>) needs brackets before dividing by <i>a</i>.`,
+      title: "Rearranging formulas 2", skills: ["rearrange2"],
       notes: `
 <p>Two-step rearrangements involve squares, square roots, halves and added terms. The order matters: undo addition and subtraction first, then multiplication and division, then powers and roots last.</p>
 <p>For ${i("E")}<sub>k</sub> = ½${i("mv")}<sup>2</sup>, to find ${i("v")}: multiply both sides by 2 (2${i("E")}<sub>k</sub> = ${i("mv")}<sup>2</sup>), divide by ${i("m")} (${frac(`2${i("E")}<sub>k</sub>`, i("m"))} = ${i("v")}<sup>2</sup>), then take the square root: ${i("v")} = √(${frac(`2${i("E")}<sub>k</sub>`, i("m"))}).</p>
 <p>For ${i("v")} = ${i("v")}<sub>0</sub> + ${i("at")}, to find ${i("t")}: subtract ${i("v")}<sub>0</sub> first, then divide the whole of (${i("v")} − ${i("v")}<sub>0</sub>) by ${i("a")}. On a calculator, use brackets: (v − v₀) ÷ a. Without brackets, the calculator divides only v₀ by a.</p>
 <p class="note">${i("v")}<sup>2</sup> − ${i("v")}<sub>0</sub><sup>2</sup> is not the same as (${i("v")} − ${i("v")}<sub>0</sub>)<sup>2</sup>. Square each velocity separately, then subtract.</p>`,
       example: { q: `Using ${i("E")}<sub>k</sub> = ½${i("mv")}<sup>2</sup>, find ${i("v")} when ${i("E")}<sub>k</sub> = 50.0 J and ${i("m")} = 0.160 kg.`, steps: [`${i("v")} = √(${frac(`2${i("E")}<sub>k</sub>`, i("m"))})`, `${i("v")} = √(${frac("2 × 50.0", "0.160")}) = √625`, `${i("v")} = 25.0 m s${u("^-1")}`] } },
-    { id: "practice", title: "Mixed practice", skills: ["prefix", "compound", "sci", "sfcount", "sfround", "sfcalc", "rearrange1", "rearrange2"],
+    { id: "practice", li: [0, 1, 2], solo: "R", sc: [`I can decide which skill a question needs before starting.`, `I can combine skills in one problem: convert, rearrange, calculate and round.`], learned: `Real questions don’t tell you which skill to use. <b>Deciding first</b> (is this a conversion, a rearrangement, a precision question, or several at once?) is the skill that ties the unit together, and it’s what every topic test in Stage 1 Physics will ask of you.`,
+      title: "Mixed practice", skills: ["prefix", "compound", "sci", "sfcount", "sfround", "sfcalc", "rearrange1", "rearrange2"],
       notes: `<p>Questions from every lesson in this unit, mixed together. Mixing them makes you decide which skill each question needs, which is what a test asks of you. Aim for a run of 10 correct in a row.</p>` },
   ],
 };

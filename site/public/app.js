@@ -132,7 +132,7 @@ function route() {
 // ---------- home ----------
 function lessonStat(unit, lesson) {
   const lp = progress.lessons[`${unit.UNIT.id}/${lesson.id}`] || {};
-  if ((lp.best || 0) >= STREAK_GOAL) return `<span class="stat done">Run of ${STREAK_GOAL} reached</span>`;
+  if ((lp.best || 0) >= STREAK_GOAL) return `<span class="stat done">Completed ✓</span>`;
   if (lp.attempted) return `<span class="stat">${lp.correct || 0} of ${lp.attempted} right first time</span>`;
   return `<span class="stat">Not started</span>`;
 }
@@ -158,6 +158,7 @@ function renderHome(course) {
     <section class="unit-head">
       <h1>${unit.UNIT.title}</h1>
       <p class="muted">${unit.UNIT.blurb}</p>
+      ${unit.UNIT.intentions ? `<div class="goal"><b>In this unit you will learn to:</b><ul>${unit.UNIT.intentions.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : ""}
       <ol class="lessons">
         ${unit.UNIT.lessons.map((l, k) => `<li><a href="#/lesson/${unit.UNIT.id}/${l.id}"><span class="n">${k + 1}</span><span class="lt">${l.title}</span>${lessonStat(unit, l)}</a></li>`).join("")}
       </ol>
@@ -166,6 +167,28 @@ function renderHome(course) {
 }
 
 // ---------- lesson ----------
+// Every piece of learning shows its learning intentions, SOLO level and success criteria at the start,
+// and a "What you just learned" summary (with the criteria ticked) once it is completed.
+const SOLO = { U: ["Unistructural", "one idea"], M: ["Multistructural", "several ideas"], R: ["Relational", "linking ideas together"], E: ["Extended abstract", "using ideas in new situations"] };
+function goalBox(unit, lesson, done) {
+  const lis = (lesson.li || []).map((i) => unit.UNIT.intentions[i]).filter(Boolean);
+  if (!lis.length && !lesson.sc) return "";
+  const solo = lesson.solo && SOLO[lesson.solo];
+  return `<section class="goal">
+      <div><b>Learning intention${lis.length > 1 ? "s" : ""}:</b> ${lis.length > 1 ? `<ul>${lis.map((x) => `<li>${x}</li>`).join("")}</ul>` : lis[0] || ""}${solo ? ` <span class="solo">${solo[0]}: ${solo[1]}</span>` : ""}</div>
+      ${lesson.sc ? `<div><b>Success criteria</b><ul class="sc${done ? " ticked" : ""}">${lesson.sc.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+    </section>`;
+}
+const learnedBox = (lesson) => (lesson.learned ? `<section class="learned"><h3>What you just learned</h3><p>${lesson.learned}</p></section>` : "");
+const lessonState = { unit: null };
+function completeLesson(lesson) {
+  const unit = lessonState.unit;
+  $("#goal").innerHTML = goalBox(unit, lesson, true);
+  $("#learned-top").innerHTML = `<p class="muted">You’ve completed this lesson.</p>${learnedBox(lesson)}`;
+  $("#complete").innerHTML = `<div class="fb correct">Lesson complete: ${STREAK_GOAL} right first time in a row.</div>${learnedBox(lesson)}${goalBox(unit, lesson, true)}
+    <p class="muted">Keep practising here as long as you like, or go back to <a href="#/">all lessons</a>.</p>`;
+}
+
 function renderLesson(unit, lesson) {
   const key = `${unit.UNIT.id}/${lesson.id}`;
   const lp = (progress.lessons[key] ||= { attempted: 0, correct: 0, streak: 0, best: 0 });
@@ -173,10 +196,12 @@ function renderLesson(unit, lesson) {
   app.innerHTML = `
     <a class="back" href="#/">All lessons</a>
     <h1>${lesson.title}</h1>
+    <div id="goal">${goalBox(unit, lesson, lp.best >= STREAK_GOAL)}</div>
+    <div id="learned-top">${lp.best >= STREAK_GOAL ? `<p class="muted">You’ve completed this lesson.</p>${learnedBox(lesson)}` : ""}</div>
     <article class="notes">${lesson.notes}</article>
     ${ex ? `<section class="example"><h3>Worked example</h3><p class="q">${ex.q}</p><ol>${ex.steps.map((s) => `<li>${s}</li>`).join("")}</ol></section>` : ""}
     <h2>Practice</h2>
-    <p class="muted">New questions every time. Get ${STREAK_GOAL} right first time in a row to complete the run.</p>
+    <p class="muted">New questions every time. Get ${STREAK_GOAL} right first time in a row to complete the lesson.</p>
     <section class="practice" aria-live="polite">
       <div class="practice-head">
         <div class="streak-label"><span id="streak-text"></span></div>
@@ -184,6 +209,7 @@ function renderLesson(unit, lesson) {
       </div>
       <div id="qbox"></div>
     </section>
+    <div id="complete"></div>
     <h2>Ask Claude</h2>
     <section class="ask">
       <p class="muted">Stuck on an idea from this lesson? Ask a question. Claude will help you think it through rather than just giving the answer. Don't include your name or other personal details.</p>
@@ -195,6 +221,7 @@ function renderLesson(unit, lesson) {
   window.scrollTo(0, 0);
   app.focus();
   drawStreak(lp);
+  lessonState.unit = unit;
   newQuestion(lesson, lp);
   $("#askbtn").addEventListener("click", () => ask(lesson));
 }
@@ -210,6 +237,7 @@ function newQuestion(lesson, lp) {
   const unit = COURSES[session.course].units.find((u) => u.UNIT.lessons.includes(lesson));
   const skill = lesson.skills[Math.floor(Math.random() * lesson.skills.length)];
   const q = unit.GENERATORS[skill]();
+  window.__pmQuestion = q; // read by automated checks
   let tries = 0;
   const box = $("#qbox");
   box.innerHTML = `
@@ -230,7 +258,11 @@ function newQuestion(lesson, lp) {
   const record = (first, ok) => {
     if (!first) return;
     lp.attempted++; skillStats.attempted++;
-    if (ok) { lp.correct++; skillStats.correct++; lp.streak++; lp.best = Math.max(lp.best, lp.streak); }
+    if (ok) {
+      lp.correct++; skillStats.correct++; lp.streak++;
+      const was = lp.best; lp.best = Math.max(lp.best, lp.streak);
+      if (was < STREAK_GOAL && lp.best >= STREAK_GOAL) completeLesson(lesson);
+    }
     else lp.streak = 0;
     drawStreak(lp);
     saveProgress();

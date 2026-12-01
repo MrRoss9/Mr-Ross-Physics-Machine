@@ -16,6 +16,18 @@ Angus's SACE Physics resources: lesson slides, worksheets and answers for Stage 
 - Check every calculation with code before building.
 - Implicit-content check, required for every resource: ask "Is there anything that's implied but not explicitly stated in this content?" and make it explicit (why each step works, every assumption, definitions of terms and abbreviations, whether a relationship is on the formula sheet or derived, links to earlier and later lessons and assessments, and teacher background in speaker notes). List what was made explicit when reporting back.
 
+## Every piece of learning has the same structure (website, slides and worksheets)
+Angus's standing rule. Every lesson, game level or learning activity includes:
+1. **Learning intention(s)**, taken from the unit's list of intentions.
+2. **SOLO level** in plain words: Unistructural (one idea), Multistructural (several ideas), Relational (linking ideas together), Extended abstract (using ideas in new situations). Sequence a unit so it moves up through these levels.
+3. **Success criteria** as "I can…" statements a student could tick off.
+4. The learning itself: notes that make every step and assumption explicit, a worked example, and practice.
+5. A **"What you just learned"** summary shown on completion: what the idea is, and why it matters or works, in one or two sentences, with the success criteria ticked.
+
+Questions carry their own givens: every value, constant and assumption a student needs (for example g = 9.80 m s⁻², no air resistance, the time between dots) is stated in the question itself, not in small print elsewhere, as in SACE questions.
+
+On the website a unit file exports `UNIT.intentions`, and each lesson sets `li` (indexes into the intentions), `solo` ("U", "M", "R" or "E"), `sc` (success criteria) and `learned` (the summary). `site/public/app.js` displays them automatically. See `site/public/content/s1-scientific-skills.js` for the pattern.
+
 ## Where finished lessons go
 Build straight into Angus's OneDrive, never into this repository:
 `C:\Users\ros4802778\OneDrive - Department for Education\Year 12 Physics\Topic N <name>\<subtopic>\Lxx <title>\`

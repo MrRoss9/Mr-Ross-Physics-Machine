@@ -111,3 +111,15 @@ table.data th { background: var(--ink); color: var(--paper); }
   .lessons .stat { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Learning intentions, success criteria and "What you just learned": common to every piece of learning */
+.goal { display: grid; gap: .5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: .6rem; padding: .8rem 1.1rem; margin: 1rem 0; }
+.goal ul { margin: .3rem 0 0; padding-left: 1.3rem; }
+.solo { display: inline-block; font-size: .82rem; font-weight: 700; padding: .1rem .55rem; border-radius: 1rem; background: var(--amber-tint); color: var(--ink); margin-left: .3rem; vertical-align: middle; }
+.sc { list-style: none; padding: 0 !important; margin: .3rem 0 0; }
+.sc li { padding-left: 1.6rem; position: relative; margin: .25rem 0; }
+.sc li::before { content: "○"; position: absolute; left: .2rem; color: var(--muted); }
+.sc.ticked li::before { content: "✓"; color: var(--teal); font-weight: 700; }
+.learned { background: var(--teal-tint); border-radius: .6rem; padding: .8rem 1.1rem; margin: 1rem 0; font-family: var(--serif); line-height: 1.7; }
+.learned h3 { margin: 0 0 .3rem; }
+.learned p { margin: 0; }
