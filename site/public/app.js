@@ -89,6 +89,7 @@ function renderSignIn(msg = "") {
       const d = await api("/api/login", { method: "POST", body: JSON.stringify({ code: $("#code").value }) });
       session = { token: d.token, code: d.code, course: d.course, exp: d.exp };
       store(SESSION_KEY, session);
+      if (new URLSearchParams(location.search).get("next") === "launch") { location.href = "/launch.html"; return; }
       await start();
     } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
   });
@@ -124,9 +125,21 @@ function lessonStat(unit, lesson) {
   return `<span class="stat">Not started</span>`;
 }
 
+function gamesSection() {
+  const lab = progress.launchLab || {};
+  const done = (lab.stars || []).filter(Boolean).length, stars = (lab.stars || []).reduce((a, b) => a + (b || 0), 0);
+  return `<section class="unit-head games">
+      <h2>Games</h2>
+      <ol class="lessons">
+        <li><a href="/launch.html"><span class="n">▶</span><span class="lt">Launch Lab: projectile motion</span><span class="stat${done === 10 ? " done" : ""}">${done ? `${done} of 10 levels · ${stars} ★` : "Not started"}</span></a></li>
+      </ol>
+    </section>`;
+}
+
 function renderHome(course) {
   if (!course.units.length) {
-    app.innerHTML = `<h1>${course.name}</h1><p>Your teacher hasn't published any units here yet. Check back soon.</p>`;
+    app.innerHTML = `<h1>${course.name}</h1><p>Lessons for this course are on their way. In the meantime, try the game below.</p>${gamesSection()}`;
+    app.focus();
     return;
   }
   app.innerHTML = course.units.map((unit) => `
@@ -136,7 +149,7 @@ function renderHome(course) {
       <ol class="lessons">
         ${unit.UNIT.lessons.map((l, k) => `<li><a href="#/lesson/${unit.UNIT.id}/${l.id}"><span class="n">${k + 1}</span><span class="lt">${l.title}</span>${lessonStat(unit, l)}</a></li>`).join("")}
       </ol>
-    </section>`).join("");
+    </section>`).join("") + gamesSection();
   app.focus();
 }
 

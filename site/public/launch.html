@@ -9,6 +9,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<script>
+  // Students must be signed in: no valid session sends them to sign in, then straight back here.
+  (function () {
+    let s = null; try { s = JSON.parse(localStorage.getItem("pm-session")); } catch (e) {}
+    if (!s || !s.token || s.exp < Date.now()) location.replace("/?next=launch");
+  })();
+</script>
 <style>
   main { max-width: 62rem; }
   .gamebar { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
@@ -41,11 +48,22 @@
   .mc label:has(input:checked) { border-color: var(--amber); }
   .explain { margin-top: .8rem; padding: .7rem 1rem; background: var(--teal-tint); border-radius: .5rem; font-family: var(--serif); line-height: 1.7; }
   .qnum { color: var(--muted); font-size: .9rem; }
+  .goal { display: grid; gap: .5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: .6rem; padding: .8rem 1.1rem; margin-bottom: .8rem; }
+  .goal .li { font-weight: 700; }
+  .solo { display: inline-block; font-size: .82rem; font-weight: 700; padding: .1rem .55rem; border-radius: 1rem; background: var(--amber-tint); color: var(--ink); margin-left: .4rem; vertical-align: middle; }
+  .sc { list-style: none; padding: 0; margin: 0; }
+  .sc li { padding-left: 1.6rem; position: relative; margin: .2rem 0; }
+  .sc li::before { content: "○"; position: absolute; left: .2rem; color: var(--muted); }
+  .sc.ticked li::before { content: "✓"; color: var(--teal); font-weight: 700; }
+  .learned { background: var(--teal-tint); border-radius: .5rem; padding: .7rem 1.1rem; margin-top: .8rem; font-family: var(--serif); line-height: 1.7; }
+  .learned h3 { margin: 0 0 .3rem; }
+  .reset { margin-top: .6rem; }
 </style>
 </head>
 <body>
 <main>
   <div class="gamebar">
+    <a class="back" href="/" style="margin:0">All lessons</a>
     <h1>Launch Lab</h1>
     <span class="lv" id="lv"></span>
     <span class="st" id="stars" aria-label="Stars"></span>
@@ -59,6 +77,7 @@ const g = 9.8, DT_DOT = 0.1;
 const $ = (s) => document.querySelector(s);
 const rad = (d) => (d * Math.PI) / 180;
 const f3 = (x) => (Math.abs(x) >= 1000 ? Math.round(x).toString() : x.toPrecision(3));
+const rnd = (a, b) => a + Math.random() * (b - a);
 const MS = "m s<sup>−1</sup>", vH = "<i>v</i><sub>H</sub>", vV = "<i>v</i><sub>V</sub>";
 const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
 
@@ -66,39 +85,73 @@ const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></s
 const W = 1280, H = 720, X0 = 110, Y0 = 600, K = 19;
 const X = (x) => X0 + x * K, Y = (y) => Y0 - y * K;
 const VMAX = 25, VMIN = 6, MAXPULL = 150;
-const doc = (x, label, y = 0) => ({ x, y, w: 2.8, h: 3.2 }); // a smiley coffee mug (label unused)
+const BLOCK_W = 3.2, BLOCK_H = 1.5, MUG_W = 2.4, MUG_H = 3.0;
 
-/* Levels 1–3 teach the ideas (what the dots show), 4–7 walk through each calculation with the student's
-   own numbers, 8–10 are challenges with no scaffold. Every level: hit the target, then answer questions
-   about the shot that hit. */
+// ---------- learning design ----------
+const LI = [
+  "Describe the motion of a projectile from a multi-image representation (the dots).",
+  "Resolve a launch velocity into horizontal and vertical components.",
+  "Use the independence of horizontal and vertical motion to calculate time of flight, range and maximum height.",
+  "Apply projectile motion to predict and explain new situations.",
+];
+const SOLO = {
+  U: ["Unistructural", "one idea"], M: ["Multistructural", "several ideas"], R: ["Relational", "linking ideas together"], E: ["Extended abstract", "using ideas in new situations"],
+};
+
+/* Each level: learning intention (li), SOLO level, success criteria (sc), what to read first (learn),
+   where mugs can appear (mugs: x range, number of blocks underneath), questions after the hit (qs),
+   and what was learned (learned). A mug moves to a new random spot every time the level restarts. */
 const LEVELS = [
-  { title: "1. Pull and launch", stage: "Learn", crates: [doc(14, "Homework")], qs: ["count"],
-    learn: `<p>Your teacher has had a long week, and these coffee mugs look far too happy about it. <b>Drag your teacher back from the slingshot and let go.</b> Pull further for more speed. The direction you pull sets the launch angle, measured above the horizontal.</p>
-      <p>As the projectile flies, it leaves an orange dot every 0.100 s. That trail of dots is a <b>multi-image representation</b>: a picture of where the projectile was at equal time intervals. Smash the mug to clear the level.</p>` },
-  { title: "2. Sideways", stage: "Learn", crates: [doc(24, "Prac")], overlay: "h", qs: ["mcH"],
-    learn: `<p>Once a projectile leaves the slingshot, think of its motion as two separate motions happening at the same time: <b>sideways</b> (horizontal) and <b>up and down</b> (vertical).</p>
-      <p>This level looks at the sideways part. When you hit the target, lines will drop from every dot to the ground so you can compare the horizontal gaps.</p>` },
-  { title: "3. Up and down", stage: "Learn", crates: [doc(15, "Quiz", 7)], towers: [{ x: 14.7, w: 3.6, h: 7 }], overlay: "v", qs: ["mcV", "mcTop"],
-    learn: `<p>Now the up-and-down part. When you hit the target, a green bar at each dot will show how far the projectile moved up or down in that 0.100 s.</p>
-      <p>This mug is up on a tower, so you'll need a high arc. Before you launch, predict: will those bars stay the same, shrink or grow as the projectile rises?</p>` },
-  { title: "4. Split the launch", stage: "Guided", crates: [doc(28, "Worksheet")], vectors: true, guided: true, qs: ["components"],
-    learn: `<p>Any velocity can be split into two <b>components</b> at right angles: a horizontal part ${vH} and a vertical part ${vV}. As you pull back, the arrows show this split for your launch.</p>
-      <p>From your formula sheet: ${vH} = <i>v</i> cos <i>θ</i> and ${vV} = <i>v</i> sin <i>θ</i>, where <i>v</i> is the launch speed and <i>θ</i> is the angle above the horizontal. Set your calculator to degrees.</p>` },
-  { title: "5. Time in the air", stage: "Guided", crates: [doc(33, "PDI")], vectors: true, guided: true, qs: ["time"],
-    learn: `<p>How long the projectile stays up depends only on its <b>vertical</b> motion. Taking up as positive, it leaves with vertical velocity +${vV} and, landing at the same height, arrives with −${vV}.</p>
-      <p>Gravity changes the vertical velocity by 9.80 m s<sup>−1</sup> every second. Using <i>v</i> = <i>v</i><sub>0</sub> + <i>at</i> from the formula sheet: −${vV} = ${vV} + (−9.80)<i>t</i>, so <i>t</i> = ${frac(`2${vV}`, "9.80")}.</p>` },
-  { title: "6. How far?", stage: "Guided", crates: [doc(40, "SHE")], vectors: true, guided: true, qs: ["range"],
-    learn: `<p>Sideways, nothing speeds the projectile up or slows it down, so it travels at ${vH} the whole flight. The distance it travels horizontally, the <b>range</b>, is</p>
-      <p>range = ${vH} × time of flight.</p><p>So you need both components and the time from level 5.</p>` },
-  { title: "7. How high?", stage: "Guided", crates: [doc(25, "SAT 1", 8)], towers: [{ x: 24.7, w: 3.6, h: 8 }], overlay: "top", guided: true, qs: ["height"],
-    learn: `<p>At the top of the arc the projectile stops rising for an instant: ${vV} = 0 there. Its horizontal velocity hasn't changed, so it is still moving.</p>
-      <p>Taking up as positive, use <i>v</i><sup>2</sup> = <i>v</i><sub>0</sub><sup>2</sup> + 2<i>as</i> vertically, with <i>v</i> = 0, <i>v</i><sub>0</sub> = ${vV} and <i>a</i> = −9.80 m s<sup>−2</sup>.</p>` },
-  { title: "8. Two at once", stage: "Challenge", crates: [doc(18, "SAT 2", 6), doc(38, "E&M test")], towers: [{ x: 17.7, w: 3.6, h: 6 }], qs: ["top"],
-    learn: `<p><b>No more worked steps.</b> Two mugs: smash both (separate shots are fine). After the shot that clears the level: when did the projectile reach the top, and how fast was it moving there?</p>` },
-  { title: "9. Long shot", stage: "Challenge", crates: [doc(46, "Practice exam")], qs: ["time", "range"],
-    learn: `<p>A mug a long way out. After you smash it: the time of flight and the range of your shot.</p>` },
-  { title: "10. Final boss", stage: "Challenge", crates: [doc(30, "EXAM", 12)], towers: [{ x: 29.7, w: 3.6, h: 12 }], qs: ["mixed", "mixed"],
-    learn: `<p>The last and smuggest mug, on a 12.0 m tower. Two random questions about your shot, drawn from everything so far.</p>` },
+  { title: "1. Reading the dots", li: 0, solo: "U", mugs: [{ x: [11, 18], n: [1, 1] }], qs: ["count"], overlay: "time",
+    sc: ["I can explain that each gap between neighbouring dots is 0.100 s.", "I can use the number of gaps to work out how long the projectile was in the air."],
+    learn: `<p>Your teacher has had a long week, and these mugs look far too happy about it. <b>Drag your teacher back from the slingshot and let go.</b> Pull further for more speed; the direction you pull sets the launch angle above the horizontal.</p>
+      <p>As the projectile flies it leaves a dot every 0.100 s. The space between two neighbouring dots is a <b>gap</b>, and every gap is exactly 0.100 s of flight. A picture like this, showing positions at equal time intervals, is a <b>multi-image representation</b>.</p>
+      <p>Smash the mug (or the block under it), then count the gaps on your arc.</p>`,
+    learned: `Each gap between dots is one equal time interval (0.100 s), so <b>counting gaps measures time</b>: 10 gaps = 1.00 s. Every later level uses this.` },
+  { title: "2. The sideways motion", li: 0, solo: "U", mugs: [{ x: [18, 28], n: [1, 2] }], qs: ["mcH"], overlay: "h",
+    sc: ["I can describe the horizontal gaps between dots as equal.", "I can explain that the horizontal velocity stays constant because no horizontal force acts."],
+    learn: `<p>A projectile's motion can be split into two separate motions happening at the same time: <b>horizontal</b> (sideways) and <b>vertical</b> (up and down).</p>
+      <p>This level looks only at the horizontal motion. After you smash the mug, lines drop from every dot to the ground so you can compare the horizontal gaps.</p>`,
+    learned: `Equal horizontal gaps in equal times mean the <b>horizontal velocity ${vH} is constant</b>. Once launched, nothing pushes the projectile sideways (we ignore air resistance), so ${vH} never changes.` },
+  { title: "3. The up-and-down motion", li: 0, solo: "M", mugs: [{ x: [13, 18], n: [4, 5] }], qs: ["mcV", "mcTop"], overlay: "v",
+    sc: ["I can describe how the vertical gaps shrink going up and grow coming down.", "I can state that the acceleration is 9.80 m s<sup>−2</sup> downwards for the whole flight, even at the top.", "I can explain that at the top the velocity is horizontal, not zero."],
+    learn: `<p>Now the vertical motion. After you smash the mug, a green bar at each dot shows how far the projectile moved up or down in that 0.100 s.</p>
+      <p>This mug is high up, so you'll need a high arc. <b>Predict before you launch:</b> will the bars stay the same, shrink or grow as the projectile rises?</p>
+      <p>This level combines several ideas: the vertical gaps, the acceleration, and the velocity at the top. That's why it's multistructural.</p>`,
+    learned: `Vertically, gravity gives a <b>constant acceleration of 9.80 m s<sup>−2</sup> downwards</b> for the whole flight. The projectile slows on the way up, stops rising for an instant at the top (${vV} = 0 while ${vH} carries on), then speeds up on the way down.` },
+  { title: "4. Splitting the launch", li: 1, solo: "M", mugs: [{ x: [20, 30], n: [1, 2] }], qs: ["components"], vectors: true, guided: true,
+    sc: ["I can calculate " + vH + " = <i>v</i> cos <i>θ</i> and " + vV + " = <i>v</i> sin <i>θ</i> from the formula sheet.", "I can check my components using Pythagoras."],
+    learn: `<p>Levels 2 and 3 showed two separate motions. To calculate anything, you need the launch velocity split the same way, into <b>components</b>: a horizontal part ${vH} and a vertical part ${vV}. As you pull back, the arrows show this split live.</p>
+      <p>From your formula sheet: ${vH} = <i>v</i> cos <i>θ</i> and ${vV} = <i>v</i> sin <i>θ</i>, where <i>v</i> is the launch speed and <i>θ</i> is the angle above the horizontal. Set your calculator to degrees mode.</p>`,
+    learned: `Any velocity can be replaced by two perpendicular components. ${vH} = <i>v</i> cos <i>θ</i> controls the sideways motion and ${vV} = <i>v</i> sin <i>θ</i> controls the up-and-down motion. Combining them with Pythagoras gives back <i>v</i>.` },
+  { title: "5. Time in the air", li: 2, solo: "M", mugs: [{ x: [25, 34], n: [1, 2] }], qs: ["time"], vectors: true, guided: true,
+    sc: ["I can explain why only " + vV + " decides the time of flight.", "I can calculate the time of flight using <i>v</i> = <i>v</i><sub>0</sub> + <i>at</i> vertically."],
+    learn: `<p>How long the projectile stays up depends only on its <b>vertical</b> motion: the sideways motion can't keep it up. Take up as positive. It leaves with vertical velocity +${vV} and, landing at the same height, arrives with −${vV} (the motion is symmetrical with no air resistance).</p>
+      <p>Using <i>v</i> = <i>v</i><sub>0</sub> + <i>at</i> from the formula sheet: −${vV} = ${vV} + (−9.80)<i>t</i>, so <i>t</i> = ${frac(`2${vV}`, "9.80")}. This rearranged form is not on the sheet; you build it each time.</p>`,
+    learned: `The time of flight comes from the vertical motion alone: <i>t</i> = ${frac(`2${vV}`, "9.80")} when the projectile lands at its launch height. A bigger ${vV} means more time in the air.` },
+  { title: "6. How far?", li: 2, solo: "R", mugs: [{ x: [30, 42], n: [1, 1] }], qs: ["range"], vectors: true, guided: true,
+    sc: ["I can explain how time links the horizontal and vertical motions.", "I can calculate the range as " + vH + " × time of flight."],
+    learn: `<p>This is where the two motions connect. The vertical motion decides <b>how long</b> the projectile flies (level 5). The horizontal motion decides <b>how far it goes in that time</b>, at a constant ${vH} (level 2).</p>
+      <p>range = ${vH} × time of flight. Time is the only quantity the two motions share, and linking them through it is what makes this level relational.</p>`,
+    learned: `<b>Time links the two motions.</b> Find <i>t</i> from the vertical motion, then use it horizontally: range = ${vH}<i>t</i>. That pattern solves most projectile problems.` },
+  { title: "7. How high?", li: 2, solo: "R", mugs: [{ x: [20, 28], n: [5, 6] }], qs: ["height"], overlay: "top", guided: true,
+    sc: ["I can use " + vV + " = 0 at the top of the arc.", "I can calculate the maximum height using <i>v</i><sup>2</sup> = <i>v</i><sub>0</sub><sup>2</sup> + 2<i>as</i> vertically."],
+    learn: `<p>At the top of the arc the projectile stops rising for an instant, so ${vV} = 0 there, while ${vH} carries on unchanged (level 3).</p>
+      <p>Taking up as positive, use <i>v</i><sup>2</sup> = <i>v</i><sub>0</sub><sup>2</sup> + 2<i>as</i> vertically, with <i>v</i> = 0, <i>v</i><sub>0</sub> = ${vV} and <i>a</i> = −9.80 m s<sup>−2</sup>, then solve for <i>s</i>, the height.</p>`,
+    learned: `The maximum height depends only on ${vV}: <i>s</i> = ${frac(`${vV}<sup>2</sup>`, "2 × 9.80")}, from ${vV} = 0 at the top. Notice it's the same idea as level 3, now used in a calculation.` },
+  { title: "8. On your own", li: 2, solo: "R", mugs: [{ x: [15, 20], n: [3, 4] }, { x: [34, 42], n: [1, 1] }], qs: ["top", "range"],
+    sc: ["I can choose the right relationship for each quantity without step-by-step help.", "I can calculate the time to the top, the speed at the top and the range."],
+    learn: `<p><b>No more worked steps.</b> Smash both mugs (separate shots are fine). After the shot that clears the level, answer two questions about it.</p>
+      <p>Before each calculation, decide: is this a horizontal question, a vertical question, or one that needs both linked by time?</p>`,
+    learned: `You chose the relationship yourself each time: vertical questions use ${vV} and <i>a</i> = −9.80 m s<sup>−2</sup>; horizontal questions use ${vH}, which is constant; questions that need both are linked by time.` },
+  { title: "9. Predict the shot", li: 3, solo: "E", kind: "predict", mugs: [{ x: [24, 36], n: [1, 1] }],
+    sc: ["I can work backwards from a target distance to the launch speed needed.", "I can test my prediction and explain whether it worked."],
+    learn: `<p>Until now you launched first and calculated afterwards. Real physics works the other way: <b>predict, then test</b>. This time you calculate the launch speed first, and the slingshot fires at exactly your answer.</p>`,
+    learned: `You combined the vertical and horizontal motions into one prediction: with <i>t</i> = ${frac("2<i>v</i> sin <i>θ</i>", "<i>g</i>")} and range = <i>v</i> cos <i>θ</i> × <i>t</i>, the range is ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")}. At 45.0°, sin 2<i>θ</i> = 1, so <i>v</i> = √(<i>g</i> × range). This range relationship is <b>not on the formula sheet</b>: you derive it when you need it.` },
+  { title: "10. Final boss: two angles, one landing", li: 3, solo: "E", kind: "complement", mugs: [{ x: [20, 34], n: [1, 1] }],
+    sc: ["I can predict a second launch angle that gives the same range at the same speed.", "I can explain why complementary angles (adding to 90°) give the same range."],
+    learn: `<p>First, smash the mug any way you like. Then the mug moves to exactly where your shot landed, and you must predict a <b>different</b> launch angle, at the same speed, that lands in the same place.</p>`,
+    learned: `Launch angles that add to 90° give the same range at the same speed, because range = ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")} and sin 2<i>θ</i> = sin(180° − 2<i>θ</i>) = sin 2(90° − <i>θ</i>). The steeper shot goes higher and stays up longer but moves sideways more slowly; the two effects cancel exactly. The biggest range is at 45°, where the two angles are the same.` },
 ];
 
 // ---------- questions about a shot (up taken as positive) ----------
@@ -106,64 +159,100 @@ function makeQuestion(type, s) {
   const { v, th, vh, vv, T } = s, Hm = (vv * vv) / (2 * g), R = vh * T, tt = vv / g;
   const V = v.toFixed(1), TH = th.toFixed(1);
   const resolve = `${vH} = <i>v</i> cos <i>θ</i> = ${V} cos ${TH}° = ${f3(vh)} ${MS}; ${vV} = <i>v</i> sin <i>θ</i> = ${V} sin ${TH}° = ${f3(vv)} ${MS}`;
-  const gaps = Math.floor(T / DT_DOT + 1e-9);
+  const gaps = T / DT_DOT;
   const Q = {
-    count: { kind: "num", tol: (a) => Math.max(0.15, 0.06 * a), prompt: "Count the dots. Roughly how long was the projectile in the air?",
-      fields: [["Time in the air", T, "s"]],
-      hints: ["The dots are 0.100 s apart. Count the gaps from the slingshot to where it landed.", "Multiply the number of gaps by 0.100 s. (Ten gaps would be 1.00 s.)"],
-      solution: [`Your arc has about ${gaps} gaps of 0.100 s, so about ${(gaps * 0.1).toFixed(1)} s.`, `Calculated exactly, the flight took ${f3(T)} s. By level 5 you'll be calculating this yourself.`] },
+    count: { kind: "num", prompt: "Count the gaps between neighbouring dots, from the slingshot to where the projectile landed. Then work out how long it was in the air.",
+      fields: [["Number of gaps", gaps, "", (a) => 1.01], ["Time in the air", T, "s", (a) => Math.max(0.15, 0.06 * a)]],
+      hints: ["A gap is the space between two neighbouring dots, not the dots themselves. Five dots in a row have four gaps between them. The last gap, at the landing point, may be shorter than the others: count it as one.", "Each gap is 0.100 s, so time in the air = number of gaps × 0.100 s. (Ten gaps would be 1.00 s.)"],
+      solution: [`Your arc has about ${Math.round(gaps)} gaps.`, `Time ≈ ${Math.round(gaps)} × 0.100 s = ${(Math.round(gaps) * 0.1).toFixed(1)} s. Calculated exactly, the flight took ${f3(T)} s. From level 5 on you'll calculate this rather than count it.`] },
     mcH: { kind: "mc", prompt: "Look at the lines dropped from each dot. How do the horizontal gaps between them compare?",
       options: ["They are all equal", "They get bigger", "They get smaller", "Bigger going up, smaller coming down"], answer: 0,
       hints: ["Compare the spacing of the lines along the ground near the slingshot with the spacing near where it landed."],
-      explain: `The horizontal gaps are all equal: the projectile covers the same horizontal distance every 0.100 s, so its <b>horizontal velocity is constant</b>. Nothing pushes it sideways once it leaves the slingshot (we ignore air resistance), so ${vH} never changes. Your ${vH} was ${f3(vh)} ${MS}, so every gap is ${f3(vh)} × 0.100 = ${f3(vh * 0.1)} m.` },
+      explain: `They are all equal: in every 0.100 s the projectile moves the same distance sideways. For your shot each gap is ${f3(vh * 0.1)} m, because ${vH} = ${f3(vh)} ${MS} and ${f3(vh)} × 0.100 = ${f3(vh * 0.1)} m.` },
     mcV: { kind: "mc", prompt: "Look at the green bars: how far the projectile moved up or down in each 0.100 s. What happens to them?",
       options: ["They shrink going up and grow coming down", "They stay the same length", "They grow going up and shrink coming down"], answer: 0,
       hints: ["Compare the bars just after launch with the bars near the top, then with the bars near the landing point."],
-      explain: `Gravity pulls down for the whole flight, giving a <b>constant downward acceleration of 9.80 m s<sup>−2</sup></b>. On the way up the projectile slows, so it rises less in each 0.100 s; on the way down it speeds up, so it falls further each time. Its vertical velocity changes by 9.80 × 0.100 = 0.980 m s<sup>−1</sup> between neighbouring dots. The horizontal motion doesn't affect any of this.` },
+      explain: `They shrink going up and grow coming down. The vertical velocity changes by the same amount, 9.80 × 0.100 = 0.980 m s<sup>−1</sup>, between every pair of neighbouring dots, because the downward acceleration is constant.` },
     mcTop: { kind: "mc", prompt: "At the very top of the arc, the projectile's velocity is…",
       options: ["zero", "horizontal only", "vertical only", "the same as at launch"], answer: 1,
       hints: ["At the top it has stopped going up. Has it stopped going sideways?"],
-      explain: `At the top the vertical component is zero for an instant, but the horizontal component hasn't changed, so the velocity is horizontal and equal to ${vH} (${f3(vh)} ${MS} for your shot). The acceleration is still 9.80 m s<sup>−2</sup> downwards at the top: if it were zero there, the projectile would just stay up.` },
+      explain: `Horizontal only: ${vV} = 0 for an instant, but ${vH} = ${f3(vh)} ${MS} hasn't changed. The acceleration is still 9.80 m s<sup>−2</sup> downwards at the top; if it were zero there, the projectile would simply stay up.` },
     components: { kind: "num", prompt: "Split your launch velocity into components.",
       fields: [["Horizontal component " + vH, vh, MS], ["Vertical component " + vV, vv, MS]],
       guide: [`${vH} = <i>v</i> cos <i>θ</i> = ${V} × cos ${TH}° = ?`, `${vV} = <i>v</i> sin <i>θ</i> = ${V} × sin ${TH}° = ?`],
-      hints: [`Use ${vH} = <i>v</i> cos <i>θ</i> and ${vV} = <i>v</i> sin <i>θ</i>, with <i>θ</i> measured above the horizontal.`, "Check your calculator is in degrees mode. Check: combining the two components with Pythagoras should give back the launch speed."],
+      hints: [`Use ${vH} = <i>v</i> cos <i>θ</i> and ${vV} = <i>v</i> sin <i>θ</i>, with <i>θ</i> measured above the horizontal.`, "Check your calculator is in degrees mode. Then check: √(" + vH + "<sup>2</sup> + " + vV + "<sup>2</sup>) should equal the launch speed."],
       solution: [resolve, `Check: √(${f3(vh)}<sup>2</sup> + ${f3(vv)}<sup>2</sup>) = ${V} ${MS}`] },
     time: { kind: "num", prompt: "How long was your projectile in the air?", fields: [["Time of flight <i>t</i>", T, "s"]],
       guide: [`${vV} = <i>v</i> sin <i>θ</i> = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive, landing at launch height: −${f3(vv)} = ${f3(vv)} + (−9.80)<i>t</i>`, `<i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ?`],
       hints: [`Only the vertical motion decides the time. Find ${vV} = <i>v</i> sin <i>θ</i> first.`, `Up positive: the vertical velocity goes from +${vV} to −${vV}, so <i>t</i> = ${frac(`2${vV}`, "9.80")}.`],
       solution: [`${vV} = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive: −${f3(vv)} = ${f3(vv)} + (−9.80)<i>t</i>`, `<i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ${f3(T)} s`] },
     range: { kind: "num", prompt: "How far did your projectile travel horizontally before landing?", fields: [["Range", R, "m"]],
-      guide: [`${vH} = ${V} cos ${TH}° = ${f3(vh)} ${MS}`, `Time of flight: <i>t</i> = ${frac(`2${vV}`, "9.80")} = ${frac(`2 × ${f3(vv)}`, "9.80")} = ${f3(T)} s`, `range = ${vH} × <i>t</i> = ${f3(vh)} × ${f3(T)} = ?`],
+      guide: [`${vH} = ${V} cos ${TH}° = ${f3(vh)} ${MS}`, `Time of flight: <i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ${f3(T)} s`, `range = ${vH} × <i>t</i> = ${f3(vh)} × ${f3(T)} = ?`],
       hints: [`Range = ${vH} × time of flight. ${vH} stays constant because no horizontal force acts.`, `Time of flight <i>t</i> = ${frac(`2${vV}`, "9.80")} (up positive, landing at launch height).`],
       solution: [resolve, `<i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ${f3(T)} s`, `range: <i>s</i> = ${vH}<i>t</i> = ${f3(vh)} × ${f3(T)} = ${f3(R)} m`] },
     height: { kind: "num", prompt: "What was the maximum height of your projectile?", fields: [["Maximum height", Hm, "m"]],
-      guide: [`${vV} = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive, at the top ${vV} = 0: 0 = ${f3(vv)}<sup>2</sup> + 2(−9.80)<i>s</i>`, `<i>s</i> = ${frac(`${f3(vv)}<sup>2</sup>`, "19.6")} = ?`],
+      guide: [`${vV} = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive, ${vV} = 0 at the top: 0 = ${f3(vv)}<sup>2</sup> + 2(−9.80)<i>s</i>`, `<i>s</i> = ${frac(`${f3(vv)}<sup>2</sup>`, "19.6")} = ?`],
       hints: ["At the top the vertical velocity is zero, but the horizontal velocity isn't.", `Up positive: <i>v</i><sup>2</sup> = <i>v</i><sub>0</sub><sup>2</sup> + 2<i>as</i> with <i>v</i> = 0, <i>v</i><sub>0</sub> = ${vV}, <i>a</i> = −9.80 m s<sup>−2</sup>.`],
       solution: [`${vV} = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive: 0 = ${f3(vv)}<sup>2</sup> + 2(−9.80)<i>s</i>`, `<i>s</i> = ${frac(`${f3(vv)}<sup>2</sup>`, "19.6")} = ${f3(Hm)} m`] },
-    top: { kind: "num", prompt: "At the top of the arc: when did it get there, and how fast was it moving?", fields: [["Time to reach the top", tt, "s"], ["Speed at the top", vh, MS]],
+    top: { kind: "num", prompt: "At the top of the arc: when did the projectile get there, and how fast was it moving?", fields: [["Time to reach the top", tt, "s"], ["Speed at the top", vh, MS]],
       hints: ["At the top the vertical velocity is zero, so use <i>v</i> = <i>v</i><sub>0</sub> + <i>at</i> vertically with <i>v</i> = 0.", `At the top only the horizontal component is left, and it never changed: the speed there is ${vH}. It is not zero.`],
       solution: [resolve, `Up positive: 0 = ${f3(vv)} + (−9.80)<i>t</i>, so <i>t</i> = ${f3(tt)} s`, `At the top ${vV} = 0, so the speed is ${vH} = ${f3(vh)} ${MS}`] },
   };
-  if (type === "mixed") type = ["time", "height", "range", "top", "components"][Math.floor(Math.random() * 5)];
   return { type, ...Q[type] };
 }
 
-// ---------- state ----------
-const st = { level: 0, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, hits: [], stars: [], queue: [], qi: 0, tries: 0, wrong: 0, flash: 0, lastAim: null };
-const L = () => LEVELS[st.level];
-function starsText() { $("#stars").textContent = "★".repeat(st.stars.reduce((a, b) => a + (b || 0), 0)); }
+// ---------- signed-in student and saved progress ----------
+let session = null; try { session = JSON.parse(localStorage.getItem("pm-session")); } catch (e) {}
+async function api(method, body) {
+  const res = await fetch("/api/progress", { method, headers: { "content-type": "application/json", authorization: `Bearer ${session && session.token}` }, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) { localStorage.removeItem("pm-session"); location.replace("/?next=launch"); throw new Error("signed out"); }
+  if (!res.ok) throw new Error("save failed");
+  return res.json();
+}
+async function saveGame() {
+  try {
+    const p = await api("GET"); // fetch fresh so lesson progress saved elsewhere isn't overwritten
+    p.launchLab = { stars: st.stars.slice(0, LEVELS.length), updated: new Date().toISOString() };
+    await api("PUT", p);
+    try { const k = `pm-progress-${session.code}`; const local = JSON.parse(localStorage.getItem(k) || "{}"); local.launchLab = p.launchLab; localStorage.setItem(k, JSON.stringify(local)); } catch (e) {}
+  } catch (e) { /* offline or signed out: the next level clear tries again */ }
+}
 
-function loadLevel(i) {
-  Object.assign(st, { level: i, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, queue: [], qi: 0, tries: 0, wrong: 0, lastAim: null });
-  st.hits = LEVELS[i].crates.map(() => false);
-  $("#lv").textContent = `${LEVELS[i].stage} · Level ${i + 1} of ${LEVELS.length}`;
-  aimPanel(); starsText();
+// ---------- state ----------
+const st = { level: 0, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, targets: [], stars: [], queue: [], qi: 0, tries: 0, wrong: 0, debris: [], landed: false, last: 0, extra: {} };
+const L = () => LEVELS[st.level];
+function starsText() { const n = st.stars.reduce((a, b) => a + (b || 0), 0); $("#stars").textContent = n ? `${n} ★` : ""; }
+
+// A target is a column of blocks with a mug on top. Blocks alternate wood and glass.
+function buildTarget(x, n) {
+  const blocks = [];
+  for (let i = 0; i < n; i++) blocks.push({ y: i * BLOCK_H, alive: true, vy: 0, glass: i % 2 === 1 });
+  return { x, blocks, mug: { y: n * BLOCK_H, vy: 0, fallFrom: n * BLOCK_H, smashed: false, t: 0 } };
+}
+function placeTargets() {
+  st.targets = L().mugs.map((m) => buildTarget(Math.round(rnd(m.x[0], m.x[1]) * 2) / 2, Math.round(rnd(m.n[0], m.n[1]))));
+}
+
+function goalBox(done = false) {
+  const lv = L(), [name, desc] = SOLO[lv.solo];
+  return `<div class="goal"><div><span class="li">Learning intention:</span> ${LI[lv.li]} <span class="solo">${name}: ${desc}</span></div>
+    <div><b>Success criteria</b><ul class="sc${done ? " ticked" : ""}">${lv.sc.map((x) => `<li>${x}</li>`).join("")}</ul></div></div>`;
+}
+const resetLink = () => `<p class="reset"><button class="link" id="reset" type="button">Reset this level (the mug moves to a new spot)</button></p>`;
+function wireReset() { const r = $("#reset"); if (r) r.addEventListener("click", () => loadLevel(st.level)); }
+
+function loadLevel(i, note = "") {
+  Object.assign(st, { level: i, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, queue: [], qi: 0, tries: 0, wrong: 0, debris: [], extra: {} });
+  placeTargets();
+  $("#lv").textContent = `Level ${i + 1} of ${LEVELS.length} · ${SOLO[LEVELS[i].solo][0]}`;
+  if (L().kind === "predict") return predictPanel(note);
+  aimPanel(note); starsText();
 }
 function aimPanel(msg = "") {
   const lv = L();
-  $("#panel").innerHTML = `<h2>${lv.title}</h2>${msg}<div class="learn">${lv.learn}</div>
-    <p class="small">Drag the ball back from the slingshot and release. ${lv.crates.length > 1 ? "Smash every mug." : "Smash the mug."}</p>`;
+  $("#panel").innerHTML = `<h2>${lv.title}</h2>${msg}${goalBox()}<div class="learn">${lv.learn}</div>
+    <p class="small">Drag the ball back from the slingshot and release. Smash ${st.targets.length > 1 ? "every mug" : "the mug"}: hit it directly, or break a block underneath so it falls.</p>${resetLink()}`;
+  wireReset(); starsText();
 }
 
 // ---------- input ----------
@@ -196,43 +285,74 @@ function aimFromPull({ dx, dy }) {
   return { v: Math.round(v * 10) / 10, th: Math.round(th * 10) / 10 };
 }
 
-// ---------- flight ----------
+// ---------- flight, blocks and falling mugs ----------
 function launch(v, th) {
   if (st.cur.length) st.trails.push(st.cur);
   st.trails = st.trails.slice(-2);
   const vh = v * Math.cos(rad(th)), vv = v * Math.sin(rad(th)), T = (2 * vv) / g;
   st.shot = { v, th, vh, vv, T, t0: performance.now(), rate: Math.max(1, T / 3.2) };
-  st.lastAim = { v, th };
-  st.cur = []; st.shotHit = false; st.phase = "flying";
+  st.cur = []; st.landed = false; st.phase = "flying"; st.smashedThisShot = 0;
   $("#panel").innerHTML = `<h2>${L().title}</h2><p class="shotinfo">Launched at <i>v</i> = ${v.toFixed(1)} ${MS}, <i>θ</i> = ${th.toFixed(1)}° above the horizontal.</p>`;
 }
+function supportHeight(t, upto) { let h = 0; for (let i = 0; i < upto; i++) if (t.blocks[i].alive) h += BLOCK_H; return h; }
+function smashMug(t, now) { if (t.mug.smashed) return; t.mug.smashed = true; t.mug.t = now; st.smashedThisShot++; }
+function physics(now, dt) {
+  // blocks and mugs settle under gravity when something below them breaks
+  for (const t of st.targets) {
+    t.blocks.forEach((b, i) => {
+      if (!b.alive) return;
+      const rest = supportHeight(t, i);
+      if (b.y > rest + 1e-3) { b.vy -= g * 1.6 * dt; b.y = Math.max(rest, b.y + b.vy * dt); if (b.y === rest) b.vy = 0; }
+    });
+    const m = t.mug, restM = supportHeight(t, t.blocks.length);
+    if (m.y > restM + 1e-3) { m.vy -= g * 1.6 * dt; m.y = Math.max(restM, m.y + m.vy * dt); if (m.y === restM) { m.vy = 0; if (m.fallFrom - restM > 0.6) smashMug(t, now); } }
+    else m.fallFrom = m.y;
+  }
+  for (const d of st.debris) { d.vy -= g * 1.6 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; }
+  st.debris = st.debris.filter((d) => d.life > 0 && d.y > -1);
+}
+function breakBlock(t, b) {
+  b.alive = false;
+  for (let k = 0; k < 10; k++) st.debris.push({ x: t.x + rnd(-1.4, 1.4), y: b.y + rnd(0, BLOCK_H), vx: rnd(-2, 4), vy: rnd(1, 6), life: rnd(0.6, 1.2), glass: b.glass });
+}
+const falling = () => st.targets.some((t) => t.mug.y > supportHeight(t, t.blocks.length) + 1e-3 || t.blocks.some((b, i) => b.alive && b.y > supportHeight(t, i) + 1e-3));
 function stepFlight(now) {
-  const s = st.shot; const t = Math.min(((now - s.t0) / 1000) * s.rate, s.T);
-  st.ball = { x: s.vh * t, y: s.vv * t - 0.5 * g * t * t };
-  const n = Math.floor(t / DT_DOT + 1e-9);
-  while (st.cur.length <= n) { const tk = st.cur.length * DT_DOT; st.cur.push({ x: s.vh * tk, y: s.vv * tk - 0.5 * g * tk * tk, t: tk }); }
-  const p = st.ball;
-  L().crates.forEach((c, i) => {
-    const r = 0.5;
-    if (!st.hits[i] && p.x > c.x - r && p.x < c.x + c.w + r && p.y > c.y - r && p.y < c.y + c.h + r) { st.hits[i] = true; st.shotHit = true; st.flash = now; }
-  });
-  if (t >= s.T) { st.cur.push({ x: s.vh * s.T, y: 0, t: s.T, end: true }); afterFlight(); }
+  const s = st.shot;
+  if (!st.landed) {
+    const t = Math.min(((now - s.t0) / 1000) * s.rate, s.T);
+    st.ball = { x: s.vh * t, y: s.vv * t - 0.5 * g * t * t };
+    const n = Math.floor(t / DT_DOT + 1e-9);
+    while (st.cur.length <= n) { const tk = st.cur.length * DT_DOT; st.cur.push({ x: s.vh * tk, y: s.vv * tk - 0.5 * g * tk * tk }); }
+    const p = st.ball, r = 0.5;
+    for (const tg of st.targets) {
+      const m = tg.mug;
+      if (!m.smashed && p.x > tg.x - MUG_W / 2 - r && p.x < tg.x + MUG_W / 2 + r && p.y > m.y - r && p.y < m.y + MUG_H + r) smashMug(tg, now);
+      for (const b of tg.blocks) if (b.alive && p.x > tg.x - BLOCK_W / 2 - r && p.x < tg.x + BLOCK_W / 2 + r && p.y > b.y - r && p.y < b.y + BLOCK_H + r) breakBlock(tg, b);
+    }
+    if (t >= s.T) { st.cur.push({ x: s.vh * s.T, y: 0, end: true }); st.landed = true; st.landedAt = now; }
+  } else if (!falling() && now - st.landedAt > 400) afterFlight();
 }
 function afterFlight() {
-  if (!st.hits.every(Boolean)) {
+  const lv = L();
+  const allDown = st.targets.every((t) => t.mug.smashed);
+  if (lv.kind === "complement" && allDown && !st.extra.first) return complementStep(st.shot);
+  if (lv.kind === "complement" && st.extra.first) return complementResult(allDown);
+  if (lv.kind === "predict") return predictResult(allDown);
+  if (!allDown) {
     st.phase = "aim";
-    aimPanel(st.shotHit ? `<div class="fb correct">Smashed! ${st.hits.filter(Boolean).length} of ${st.hits.length} mugs down. Keep going.</div>`
-      : `<div class="fb form">Missed. Your last two arcs stay faintly on screen: adjust your pull and try again.</div>`);
+    const down = st.targets.filter((t) => t.mug.smashed).length;
+    aimPanel(st.smashedThisShot ? `<div class="fb correct">Smashed! ${down} of ${st.targets.length} mugs down. Keep going.</div>`
+      : `<div class="fb form">Missed. Your last two arcs stay faintly on screen as a guide: adjust your pull and try again.</div>`);
     return;
   }
-  st.phase = "question"; st.queue = L().qs.map((t) => makeQuestion(t, st.shot)); st.qi = 0; st.wrong = 0;
+  st.phase = "question"; st.queue = lv.qs.map((t) => makeQuestion(t, st.shot)); st.qi = 0; st.wrong = 0;
   askQuestion();
 }
 
-// ---------- questions ----------
+// ---------- questions after the hit ----------
 function askQuestion() {
   const lv = L(), q = st.queue[st.qi], s = st.shot; st.tries = 0;
-  const top = st.qi === 0 ? `<div class="fb correct">Mug smashed! Now answer ${st.queue.length > 1 ? "these questions" : "this question"} about the shot that hit.</div>` : "";
+  const top = st.qi === 0 ? `<div class="fb correct">Mug smashed! Now answer ${st.queue.length > 1 ? "these questions" : "this question"} about the shot that did it.</div>` : "";
   const info = `<p class="shotinfo">Your shot: <i>v</i> = ${s.v.toFixed(1)} ${MS} at <i>θ</i> = ${s.th.toFixed(1)}° above the horizontal, from ground level onto level ground.</p>`;
   const counter = st.queue.length > 1 ? `<p class="qnum">Question ${st.qi + 1} of ${st.queue.length}</p>` : "";
   const body = q.kind === "mc"
@@ -240,56 +360,140 @@ function askQuestion() {
     : `${lv.guided && q.guide ? `<div class="guide"><b>Step by step with your numbers</b> (work out the ? on your calculator)<ol>${q.guide.map((x) => `<li>${x}</li>`).join("")}</ol></div>` : ""}
        <div class="fields">${q.fields.map((f, i) => `<label><span class="q">${f[0]}</span><input class="field" id="a${i}" inputmode="decimal" autocomplete="off"><span class="unit">${f[2]}</span></label>`).join("")}</div>`;
   $("#panel").innerHTML = `<h2>${lv.title}</h2>${top}${info}${counter}<p class="story"><b>${q.prompt}</b></p>
-    <form id="qf" novalidate>${body}<button class="btn" type="submit">Check</button></form><div id="fb"></div><div id="hints"></div><div class="sol" id="sol"></div>`;
+    <form id="qf" novalidate>${body}<button class="btn" type="submit">Check</button></form><div id="fb"></div><div id="hints"></div><div class="sol" id="sol"></div>${resetLink()}`;
+  wireReset();
   const first = $("#qf input"); if (first) first.focus();
   $("#qf").addEventListener("submit", (e) => { e.preventDefault(); check(); });
 }
+function readNums(n) { return Array.from({ length: n }, (_, i) => { const raw = $(`#a${i}`).value.trim(); return raw ? Number(raw.replace(/[−–]/g, "-").replace(",", ".")) : NaN; }); }
 function check() {
   const q = st.queue[st.qi];
-  let ok;
+  let ok, which = "";
   if (q.kind === "mc") {
     const pick = document.querySelector('input[name="mc"]:checked');
     if (!pick) { $("#fb").innerHTML = `<div class="fb invalid">Choose an answer.</div>`; return; }
     ok = Number(pick.value) === q.answer;
   } else {
-    const vals = q.fields.map((_, i) => Number($(`#a${i}`).value.trim().replace(/[−–]/g, "-").replace(",", ".")));
-    if (q.fields.some((_, i) => !$(`#a${i}`).value.trim()) || vals.some((x) => !Number.isFinite(x))) { $("#fb").innerHTML = `<div class="fb invalid">Fill in every box with a number.</div>`; return; }
-    const right = vals.map((x, i) => Math.abs(x - q.fields[i][1]) <= (q.tol ? q.tol(q.fields[i][1]) : Math.max(0.02 * Math.abs(q.fields[i][1]), 0.05)));
+    const vals = readNums(q.fields.length);
+    if (vals.some((x) => !Number.isFinite(x))) { $("#fb").innerHTML = `<div class="fb invalid">Fill in every box with a number.</div>`; return; }
+    const right = vals.map((x, i) => { const [, ans, , tol] = q.fields[i]; return Math.abs(x - ans) <= (tol ? tol(ans) : Math.max(0.02 * Math.abs(ans), 0.05)); });
     ok = right.every(Boolean);
-    if (!ok && q.fields.length > 1) q._which = right.map((r, i) => (r ? "" : q.fields[i][0])).filter(Boolean).join(" and ");
+    if (!ok && q.fields.length > 1) which = right.map((r, i) => (r ? "" : q.fields[i][0])).filter(Boolean).join(" and ");
   }
   st.tries++;
   if (ok) return correct(q);
   st.wrong++;
-  $("#fb").innerHTML = `<div class="fb wrong">Not quite${q._which ? ` (${q._which} not right yet)` : ""}. Have another look.</div>`;
+  $("#fb").innerHTML = `<div class="fb wrong">Not quite${which ? ` (${which} not right yet)` : ""}. Have another look.</div>`;
   $("#hints").innerHTML = q.hints.slice(0, Math.min(st.tries, q.hints.length)).map((h, i) => `<div class="hint"><b>Hint${q.hints.length > 1 ? " " + (i + 1) : ""}.</b> ${h}</div>`).join("");
   if (q.kind === "num" && st.tries >= 3) $("#sol").innerHTML = `<h3>Worked solution</h3><ol>${q.solution.map((x) => `<li>${x}</li>`).join("")}</ol><p class="small">Enter the answers to carry on.</p>`;
 }
 function correct(q) {
   const extra = q.kind === "mc" ? `<div class="explain">${q.explain}</div>` : `<div class="sol"><h3>Worked solution</h3><ol>${q.solution.map((x) => `<li>${x}</li>`).join("")}</ol></div>`;
-  const last = st.qi === st.queue.length - 1;
-  let btn;
-  if (last) {
-    const stars = st.wrong === 0 ? 3 : st.wrong === 1 ? 2 : 1;
-    st.stars[st.level] = stars; starsText(); st.phase = "cleared";
-    btn = `<div class="fb correct">Correct, and the level is clear! ${"★".repeat(stars)}</div>${extra}<div class="tools"><button class="btn" id="next" type="button">${st.level === LEVELS.length - 1 ? "Finish" : "Next level"}</button></div>`;
-  } else btn = `<div class="fb correct">Correct.</div>${extra}<div class="tools"><button class="btn" id="next" type="button">Next question</button></div>`;
-  $("#panel").innerHTML = `<h2>${L().title}</h2>${btn}`;
-  $("#next").addEventListener("click", () => {
-    if (!last) { st.qi++; askQuestion(); }
-    else if (st.level === LEVELS.length - 1) finish();
-    else loadLevel(st.level + 1);
-  });
+  if (st.qi < st.queue.length - 1) {
+    $("#panel").innerHTML = `<h2>${L().title}</h2><div class="fb correct">Correct.</div>${extra}<div class="tools"><button class="btn" id="next" type="button">Next question</button></div>`;
+    $("#next").addEventListener("click", () => { st.qi++; askQuestion(); }); $("#next").focus();
+    return;
+  }
+  levelClear(extra);
+}
+function levelClear(extraHtml = "") {
+  const stars = st.wrong === 0 ? 3 : st.wrong === 1 ? 2 : 1;
+  st.stars[st.level] = Math.max(stars, st.stars[st.level] || 0); starsText(); st.phase = "cleared"; saveGame();
+  const lv = L(), last = st.level === LEVELS.length - 1;
+  $("#panel").innerHTML = `<h2>${lv.title}</h2><div class="fb correct">Level clear! ${"★".repeat(stars)}</div>${extraHtml}
+    <div class="learned"><h3>What you just learned</h3>${lv.learned}</div>
+    ${goalBox(true)}
+    <div class="tools"><button class="btn" id="next" type="button">${last ? "Finish" : "Next level"}</button><button class="btn quiet" id="again" type="button">Play this level again (new mug spot)</button></div>`;
+  $("#next").addEventListener("click", () => (last ? finish() : loadLevel(st.level + 1)));
+  $("#again").addEventListener("click", () => loadLevel(st.level));
   $("#next").focus();
 }
+
+// ---------- level 9: predict the launch speed ----------
+function predictPanel(note = "") {
+  const t = st.targets[0], D = t.x;
+  st.extra = { D, th: 45.0 };
+  st.queue = [{ kind: "num", fields: [["Launch speed needed", Math.sqrt(g * D), MS]],
+    hints: [`Write both motions for a 45.0° launch: ${vH} = <i>v</i> cos 45.0°, ${vV} = <i>v</i> sin 45.0°, and the time of flight is <i>t</i> = ${frac(`2${vV}`, "9.80")} (level 5).`, `Range = ${vH} × <i>t</i> = ${frac("2<i>v</i><sup>2</sup> sin <i>θ</i> cos <i>θ</i>", "<i>g</i>")} = ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")}. At 45.0°, sin 90° = 1, so range = ${frac("<i>v</i><sup>2</sup>", "<i>g</i>")}. Rearrange for <i>v</i>.`],
+    solution: [`At 45.0°: range = ${frac("<i>v</i><sup>2</sup> sin 90°", "9.80")} = ${frac("<i>v</i><sup>2</sup>", "9.80")}`, `<i>v</i><sup>2</sup> = 9.80 × ${D.toFixed(1)}`, `<i>v</i> = √(${f3(g * D)}) = ${f3(Math.sqrt(g * D))} ${MS}`] }];
+  st.qi = 0; st.tries = 0; st.wrong = 0; st.phase = "predict";
+  const lv = L();
+  $("#panel").innerHTML = `<h2>${lv.title}</h2>${note}${goalBox()}<div class="learn">${lv.learn}</div>
+    <p class="story"><b>The mug's block is centred ${D.toFixed(1)} m from the slingshot, at ground level. The slingshot is locked at 45.0° above the horizontal. What launch speed will land the projectile there?</b></p>
+    <form id="qf" novalidate><div class="fields"><label><span class="q">Launch speed</span><input class="field" id="a0" inputmode="decimal" autocomplete="off"><span class="unit">${MS}</span></label></div>
+    <button class="btn" type="submit">Check my prediction</button></form><div id="fb"></div><div id="hints"></div><div class="sol" id="sol"></div>${resetLink()}`;
+  wireReset(); starsText();
+  $("#qf").addEventListener("submit", (e) => { e.preventDefault(); predictCheck(); });
+}
+function predictCheck() {
+  const q = st.queue[0], [v] = readNums(1);
+  if (!Number.isFinite(v)) { $("#fb").innerHTML = `<div class="fb invalid">Enter a number.</div>`; return; }
+  st.tries++;
+  if (Math.abs(v - q.fields[0][1]) <= 0.02 * q.fields[0][1]) {
+    $("#fb").innerHTML = `<div class="fb correct">That's your prediction. Now test it.</div><div class="tools"><button class="btn" id="fire" type="button">Launch at ${v.toFixed(1)} m s⁻¹, 45.0°</button></div>`;
+    $("#fire").addEventListener("click", () => launch(Math.round(v * 10) / 10, 45.0));
+    return;
+  }
+  st.wrong++;
+  $("#fb").innerHTML = `<div class="fb wrong">That speed wouldn't land on the block. Check your working.</div>`;
+  $("#hints").innerHTML = q.hints.slice(0, Math.min(st.tries, 2)).map((h, i) => `<div class="hint"><b>Hint ${i + 1}.</b> ${h}</div>`).join("");
+  if (st.tries >= 3) $("#sol").innerHTML = `<h3>Worked solution</h3><ol>${q.solution.map((x) => `<li>${x}</li>`).join("")}</ol><p class="small">Enter the answer to carry on.</p>`;
+}
+function predictResult(hit) {
+  if (hit) return levelClear(`<div class="sol"><h3>Why it worked</h3><ol>${st.queue[0].solution.map((x) => `<li>${x}</li>`).join("")}</ol></div>`);
+  st.targets = [buildTarget(st.extra.D, 1)]; // same spot, so their working still applies
+  predictPanel(`<div class="fb form">Close, but not quite on the block. Recheck your answer to 3 significant figures and try again.</div>`);
+}
+
+// ---------- level 10: complementary angle ----------
+function complementStep(s, retry = false) {
+  const R = s.vh * s.T;
+  if (!retry) { st.extra = { first: s, R, firstTrail: st.cur }; }
+  st.targets = [buildTarget(Math.round(R * 10) / 10, 1)]; // the mug moves to exactly where the first shot landed
+  st.trails = [st.extra.firstTrail]; st.cur = [];
+  st.phase = "complement"; st.tries = 0; st.wrong = 0;
+  const other = 90 - s.th;
+  st.queue = [{ hints: ["Range depends on sin 2<i>θ</i>. Which other angle gives the same value of sin 2<i>θ</i>?", `sin 2<i>θ</i> = sin(180° − 2<i>θ</i>). So the other angle is 90° − <i>θ</i>.`],
+    solution: [`Range = ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")}`, `sin(2 × ${s.th.toFixed(1)}°) = sin(180° − 2 × ${s.th.toFixed(1)}°) = sin(2 × ${other.toFixed(1)}°)`, `So <i>θ</i> = 90° − ${s.th.toFixed(1)}° = ${other.toFixed(1)}° gives the same range.`] }];
+  const lv = L();
+  $("#panel").innerHTML = `<h2>${lv.title}</h2><div class="fb correct">Smashed! A fresh mug now sits exactly where that shot landed, ${f3(R)} m away.</div>${goalBox()}
+    <p class="shotinfo">Your shot: <i>v</i> = ${s.v.toFixed(1)} ${MS} at <i>θ</i> = ${s.th.toFixed(1)}°.</p>
+    <p class="story"><b>Keeping the speed at ${s.v.toFixed(1)} ${MS}, predict a different launch angle that lands in exactly the same place.</b></p>
+    <form id="qf" novalidate><div class="fields"><label><span class="q">Other launch angle</span><input class="field" id="a0" inputmode="decimal" autocomplete="off"><span class="unit">°</span></label></div>
+    <button class="btn" type="submit">Check my prediction</button></form><div id="fb"></div><div id="hints"></div><div class="sol" id="sol"></div>${resetLink()}`;
+  wireReset();
+  $("#qf").addEventListener("submit", (e) => { e.preventDefault(); complementCheck(); });
+}
+function complementCheck() {
+  const s = st.extra.first, [a] = readNums(1);
+  if (!Number.isFinite(a)) { $("#fb").innerHTML = `<div class="fb invalid">Enter an angle in degrees.</div>`; return; }
+  st.tries++;
+  const other = 90 - s.th;
+  if (Math.abs(a - s.th) < 1.5) { $("#fb").innerHTML = `<div class="fb form">That's the angle you already used. Find a different one.</div>`; return; }
+  if (Math.abs(a - other) <= 0.6) {
+    $("#fb").innerHTML = `<div class="fb correct">That's your prediction. Test it.</div><div class="tools"><button class="btn" id="fire" type="button">Launch at ${s.v.toFixed(1)} m s⁻¹, ${a.toFixed(1)}°</button></div>`;
+    $("#fire").addEventListener("click", () => launch(s.v, Math.round(a * 10) / 10));
+    return;
+  }
+  st.wrong++;
+  const q = st.queue[0];
+  $("#fb").innerHTML = `<div class="fb wrong">That angle would land somewhere else. Think about what range depends on.</div>`;
+  $("#hints").innerHTML = q.hints.slice(0, Math.min(st.tries, 2)).map((h, i) => `<div class="hint"><b>Hint ${i + 1}.</b> ${h}</div>`).join("");
+  if (st.tries >= 3) $("#sol").innerHTML = `<h3>Worked solution</h3><ol>${q.solution.map((x) => `<li>${x}</li>`).join("")}</ol><p class="small">Enter the angle to carry on.</p>`;
+}
+function complementResult(hit) {
+  if (hit) return levelClear(`<div class="sol"><h3>Why it worked</h3><ol>${st.queue[0].solution.map((x) => `<li>${x}</li>`).join("")}</ol></div>`);
+  complementStep(st.extra.first, true); // same mug spot, another try
+}
+
 function finish() {
   const total = st.stars.reduce((a, b) => a + (b || 0), 0);
-  st.phase = "done"; st.trails = []; st.cur = []; st.ball = null;
+  st.phase = "done"; st.trails = []; st.cur = []; st.ball = null; st.targets = [];
   $("#lv").textContent = "Complete";
-  $("#panel").innerHTML = `<div class="done"><h2>Every mug smashed</h2><p class="big">${"★".repeat(total)}</p><p>${total} of ${LEVELS.length * 3} stars.</p>
-    <p class="story">Every arc was two motions at once: constant velocity sideways and constant acceleration downwards, linked only by time. That idea is Subtopic 1.1, and your first assessment, the Practical Design Investigation, is built on it.</p>
-    <div class="tools" style="justify-content:center"><button class="btn" id="again" type="button">Play again</button></div></div>`;
-  $("#again").addEventListener("click", () => { st.stars = []; loadLevel(0); });
+  $("#panel").innerHTML = `<div class="done"><h2>Every mug smashed</h2><p class="big">${total} ★</p><p>${total} of ${LEVELS.length * 3} stars.</p>
+    <p class="story">You went from reading dots (one idea), to describing the two motions (several ideas), to linking them through time (relational), to predicting shots before they happened (extended abstract). Horizontal and vertical motion are independent and linked only by time: that is Subtopic 1.1, and your first assessment, the Practical Design Investigation, is built on it.</p>
+    <div class="tools" style="justify-content:center"><button class="btn" id="again" type="button">Play again from level 1</button></div></div>`;
+  $("#again").addEventListener("click", () => loadLevel(0));
 }
 
 // ---------- drawing ----------
@@ -297,7 +501,7 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 const face = new Image(); let faceOK = false;
 face.onload = () => { faceOK = true; };
 face.onerror = () => { if (!face.src.endsWith(".png")) face.src = "/img/launch-face.png"; };
-face.src = "/img/launch-face.jpg"; // a square photo; falls back to an orange ball if missing
+face.src = "/img/launch-face.jpg";
 
 function draw(now) {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
@@ -311,10 +515,12 @@ function draw(now) {
   ctx.textAlign = "left";
   for (let y = 5; Y(y) > 20; y += 5) { ctx.fillRect(8, Y(y) - 1, 10, 2); ctx.fillText(`${y} m`, 22, Y(y) + 7); }
   const lv = L();
-  lv.crates.forEach((c, i) => crate(c, st.hits[i], now));
   for (const tr of st.trails) dots(tr, 0.22);
-  if ((st.phase === "question" || st.phase === "cleared") && lv.overlay) overlay(lv.overlay);
+  const after = st.phase === "question" || st.phase === "cleared";
+  if (after && lv.overlay) overlay(lv.overlay);
   dots(st.cur, 0.95);
+  for (const t of st.targets) { t.blocks.forEach((b) => b.alive && block(t.x, b)); mug(t, now); }
+  debris();
   slingshot();
   const r = rest();
   if (st.phase === "aim") {
@@ -324,32 +530,45 @@ function draw(now) {
     if (lv.vectors && a) vectors(a);
     ball(p.x, p.y);
     if (st.pull) readout(a);
-  } else if (st.phase === "flying" && st.ball) ball(X(st.ball.x), Y(st.ball.y));
-  if ((st.phase === "question" || st.phase === "cleared") && lv.vectors && st.shot) vectors(st.shot);
-  ctx.fillStyle = dark ? "#3A4A57" : "#8A94A0"; // towers in front: a shot that misses passes behind them
-  for (const t of lv.towers || []) ctx.fillRect(X(t.x), Y(t.h), t.w * K, t.h * K);
+  } else if (st.phase === "predict" || st.phase === "complement") ball(r.x, r.y);
+  else if (st.phase === "flying" && st.ball && !st.landed) ball(X(st.ball.x), Y(st.ball.y));
+  if (after && lv.vectors && st.shot) vectors(st.shot);
+  if (st.phase === "predict" && st.extra.D) callout(`Target: ${st.extra.D.toFixed(1)} m away`, X(st.extra.D), 110);
+}
+function block(x, b) {
+  const px = X(x - BLOCK_W / 2), py = Y(b.y + BLOCK_H), w = BLOCK_W * K, h = BLOCK_H * K;
+  if (b.glass) { ctx.fillStyle = "rgba(160,205,230,0.55)"; ctx.fillRect(px, py, w, h); ctx.strokeStyle = "#5B8FB0"; ctx.lineWidth = 2; ctx.strokeRect(px, py, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.moveTo(px + 6, py + h - 6); ctx.lineTo(px + 18, py + 6); ctx.stroke(); }
+  else { ctx.fillStyle = "#C08A4E"; ctx.fillRect(px, py, w, h); ctx.strokeStyle = "#6B4A2B"; ctx.lineWidth = 2; ctx.strokeRect(px, py, w, h);
+    ctx.strokeStyle = "rgba(107,74,43,0.45)"; for (const f of [0.33, 0.66]) { ctx.beginPath(); ctx.moveTo(px + 4, py + h * f); ctx.lineTo(px + w - 4, py + h * f); ctx.stroke(); } }
+}
+function debris() {
+  for (const d of st.debris) { ctx.fillStyle = d.glass ? "rgba(120,180,215,0.8)" : "#8A5A2E"; ctx.fillRect(X(d.x) - 4, Y(d.y) - 4, 8, 8); }
 }
 function overlay(kind) {
   const pts = st.cur.filter((p) => !p.end);
   if (pts.length < 2) return;
   ctx.save();
+  if (kind === "time" && st.phase === "cleared") {
+    pts.forEach((p, i) => { if (i > 0 && i % 5 === 0) label(`${(i * 0.1).toFixed(1)} s`, X(p.x), Y(p.y) - 16, css("--teal")); });
+  }
   if (kind === "h") {
     ctx.strokeStyle = css("--teal"); ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
     for (const p of pts) { ctx.beginPath(); ctx.moveTo(X(p.x), Y(p.y)); ctx.lineTo(X(p.x), Y0); ctx.stroke(); }
     ctx.setLineDash([]);
-    callout(`Every gap = ${f3(st.shot.vh * DT_DOT)} m`, X(pts[Math.floor(pts.length / 2)].x), 110);
+    callout(`Every horizontal gap = ${f3(st.shot.vh * DT_DOT)} m`, X(pts[Math.floor(pts.length / 2)].x), 110);
   }
   if (kind === "v") {
     ctx.strokeStyle = css("--teal"); ctx.lineWidth = 6; ctx.lineCap = "round";
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; ctx.beginPath(); ctx.moveTo(X(b.x) + 10, Y(a.y)); ctx.lineTo(X(b.x) + 10, Y(b.y)); ctx.stroke(); }
-    callout("Bars = distance moved up or down in each 0.100 s", X(pts[Math.floor(pts.length / 2)].x), 110);
+    callout("Green bars = distance moved up or down in each 0.100 s", X(pts[Math.floor(pts.length / 2)].x), 110);
   }
   if (kind === "top") {
     const tTop = st.shot.vv / g, x = st.shot.vh * tTop, y = (st.shot.vv * st.shot.vv) / (2 * g);
     ctx.setLineDash([6, 6]); ctx.strokeStyle = css("--teal"); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(X(x), Y(y)); ctx.lineTo(X(x), Y0); ctx.stroke(); ctx.setLineDash([]);
     arrow(X(x), Y(y), X(x) + st.shot.vh * 5, Y(y), css("--amber"));
-    callout(`Top: vV = 0, speed = vH = ${f3(st.shot.vh)} m s⁻¹, height = ${f3(y)} m`, X(x), Y(y) - 40);
+    callout(`Top: vV = 0, speed = vH = ${f3(st.shot.vh)} m s⁻¹`, X(x), Y(y) - 40);
   }
   ctx.restore();
 }
@@ -408,23 +627,19 @@ function readout(a) {
   ctx.fillStyle = css("--surface"); ctx.globalAlpha = 0.92; ctx.fillRect(X(0) + 60, 30, w + 28, 46); ctx.globalAlpha = 1;
   ctx.fillStyle = css("--ink"); ctx.fillText(txt, X(0) + 74, 62);
 }
-function crate(c, hit, now) {
-  const x = X(c.x), y = Y(c.y + c.h), w = c.w * K * 0.78, h = c.h * K, ink = "#1F2A36";
-  const age = hit ? now - st.flash : 0;
+function mug(t, now) {
+  const m = t.mug, w = MUG_W * K, h = MUG_H * K, x = X(t.x) - w / 2, y = Y(m.y + MUG_H), ink = "#1F2A36";
+  const age = m.smashed ? now - m.t : 0;
   ctx.save();
-  if (hit) { const tip = Math.min(age / 350, 1) * 1.35; ctx.translate(x + w / 2, y + h); ctx.rotate(tip); ctx.translate(-(x + w / 2), -(y + h)); }
-  // handle
+  if (m.smashed) { const tip = Math.min(age / 350, 1) * 1.35; ctx.translate(x + w / 2, y + h); ctx.rotate(tip); ctx.translate(-(x + w / 2), -(y + h)); }
   ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(x + w, y + h * 0.48, w * 0.22, h * 0.24, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
   ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 4; ctx.stroke();
-  // body
   ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x, y + h - 8); ctx.quadraticCurveTo(x, y + h, x + 8, y + h); ctx.lineTo(x + w - 8, y + h); ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - 8); ctx.lineTo(x + w, y + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // rim and coffee
   ctx.beginPath(); ctx.ellipse(x + w / 2, y + 6, w / 2, 7, 0, 0, 7); ctx.fillStyle = "#FFFFFF"; ctx.fill(); ctx.stroke();
-  if (!hit) { ctx.beginPath(); ctx.ellipse(x + w / 2, y + 7, w / 2 - 5, 4.5, 0, 0, 7); ctx.fillStyle = "#3B2416"; ctx.fill(); }
-  // face
+  if (!m.smashed) { ctx.beginPath(); ctx.ellipse(x + w / 2, y + 7, w / 2 - 5, 4.5, 0, 0, 7); ctx.fillStyle = "#3B2416"; ctx.fill(); }
   const cx = x + w / 2, cy = y + h * 0.52; ctx.strokeStyle = ink; ctx.lineWidth = 3.5; ctx.lineCap = "round";
-  if (!hit) {
+  if (!m.smashed) {
     for (const dx of [-w * 0.2, w * 0.2]) { ctx.beginPath(); ctx.arc(cx + dx, cy - h * 0.06, w * 0.09, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
     ctx.beginPath(); ctx.arc(cx, cy - h * 0.02, w * 0.28, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
   } else {
@@ -433,25 +648,39 @@ function crate(c, hit, now) {
     ctx.strokeStyle = "#8A94A0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.15, y + 8); ctx.lineTo(x + w * 0.32, y + h * 0.3); ctx.lineTo(x + w * 0.22, y + h * 0.45); ctx.lineTo(x + w * 0.38, y + h * 0.62); ctx.stroke();
   }
   ctx.restore();
-  // steam while intact, coffee splash when smashed
-  if (!hit) {
+  if (!m.smashed) {
     ctx.strokeStyle = css("--muted"); ctx.lineWidth = 2; ctx.globalAlpha = 0.6;
     for (const k of [-1, 0, 1]) { const sx = x + w / 2 + k * w * 0.22, ph = now / 400 + k; ctx.beginPath(); ctx.moveTo(sx, y - 4); ctx.bezierCurveTo(sx + 6 * Math.sin(ph), y - 14, sx - 6 * Math.sin(ph), y - 24, sx, y - 34); ctx.stroke(); }
     ctx.globalAlpha = 1;
   } else if (age < 1200) {
     ctx.fillStyle = "#5A3A22";
     for (let k = 0; k < 14; k++) {
-      const ang = -Math.PI / 2 + (k - 6.5) * 0.18, sp = 0.35 + (k % 4) * 0.08, t = age / 1000;
-      const px = x + w * 1.1 + Math.cos(ang) * sp * age * 0.5, py = y + h * 0.6 + Math.sin(ang) * sp * age * 0.5 + 400 * t * t;
+      const ang = -Math.PI / 2 + (k - 6.5) * 0.18, sp = 0.35 + (k % 4) * 0.08, tt = age / 1000;
+      const px = x + w * 1.1 + Math.cos(ang) * sp * age * 0.5, py = y + h * 0.6 + Math.sin(ang) * sp * age * 0.5 + 400 * tt * tt;
       if (py < Y0) { ctx.beginPath(); ctx.arc(px, py, 4 + (k % 3), 0, 7); ctx.fill(); }
     }
-  } else { ctx.fillStyle = "#5A3A22"; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(x + w * 1.4, Y(c.y) - 2, w * 0.7, 5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  }
 }
-function loop(now) { if (st.phase === "flying") stepFlight(now); draw(now); requestAnimationFrame(loop); }
+function loop(now) {
+  const dt = Math.min((now - (st.last || now)) / 1000, 0.05); st.last = now;
+  physics(now, dt);
+  if (st.phase === "flying") stepFlight(now);
+  draw(now); requestAnimationFrame(loop);
+}
 
 window.__launchLab = { st, LEVELS, makeQuestion, launch, aimFromPull };
-loadLevel(0);
-requestAnimationFrame(loop);
+(async () => {
+  let start = 0;
+  try {
+    const p = await api("GET");
+    st.stars = ((p.launchLab && p.launchLab.stars) || []).slice(0, LEVELS.length);
+    const next = LEVELS.findIndex((_, i) => !st.stars[i]);
+    start = next === -1 ? 0 : next; // carry on from the first level not yet cleared
+  } catch (e) { /* carry on from level 1 */ }
+  loadLevel(start, start > 0 ? `<div class="fb correct">Welcome back. Carrying on from level ${start + 1}. <button class="link" id="restart" type="button">Start again from level 1</button></div>` : "");
+  const r = document.getElementById("restart"); if (r) r.addEventListener("click", () => loadLevel(0));
+  requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
