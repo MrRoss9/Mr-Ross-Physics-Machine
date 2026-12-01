@@ -20,9 +20,10 @@ async function refresh() {
       <td>${when(r.lastLogin)}</td><td>${r.attempted}</td>
       <td>${r.attempted ? Math.round((100 * r.correct) / r.attempted) + "%" : ""}</td>
       <td>${r.game && r.game.levels ? `${r.game.levels}/10 · ${r.game.stars} ★` : ""}</td>
+      <td>${r.status === "active" ? `<button class="link" data-act="preview" data-on="${r.preview ? "" : "1"}" data-code="${r.code}">${r.preview ? "On (turn off)" : "Off (turn on)"}</button>` : ""}</td>
       <td>${r.status === "active" ? `<button class="link" data-act="reissue" data-code="${r.code}">Replace code</button> <button class="link" data-act="revoke" data-code="${r.code}">Revoke</button>` : ""}
           <button class="link" data-act="delete" data-code="${r.code}">Delete</button></td>
-    </tr>`).join("") || `<tr><td colspan="8">No codes yet. Make some above.</td></tr>`;
+    </tr>`).join("") || `<tr><td colspan="9">No codes yet. Make some above.</td></tr>`;
 }
 
 async function open() {
@@ -47,6 +48,10 @@ $("#rows").addEventListener("click", async (e) => {
     revoke: `Revoke ${code}? The student can no longer sign in with it. Their work is kept.`,
     delete: `Delete ${code} and all of its saved work? This can't be undone.`,
   };
+  if (act === "preview") {
+    try { await call("preview", { code, on: !!b.dataset.on }); say(`Teacher preview ${b.dataset.on ? "on" : "off"} for ${code}. Sign out and back in with it to apply.`); await refresh(); } catch (err) { say(err.message); }
+    return;
+  }
   if (!confirm(prompts[act])) return;
   try {
     const d = await call(act, { code });

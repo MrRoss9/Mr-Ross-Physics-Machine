@@ -32,7 +32,7 @@ export default async (req, context) => {
   await codes.setJSON(code, rec);
   const days = Number(process.env.SESSION_DAYS || 120);
   const exp = now + days * 86400000;
-  return json({ token: sign({ c: code, exp }), code, course: rec.course, exp });
+  return json({ token: sign({ c: code, exp }), code, course: rec.course, exp, preview: !!rec.preview });
 };
 
 export const config = { path: "/api/login" };

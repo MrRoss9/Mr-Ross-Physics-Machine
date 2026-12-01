@@ -96,7 +96,7 @@ function renderSignIn(msg = "") {
     btn.disabled = true; $("#err").textContent = "";
     try {
       const d = await api("/api/login", { method: "POST", body: JSON.stringify({ code: $("#code").value }) });
-      session = { token: d.token, code: d.code, course: d.course, exp: d.exp };
+      session = { token: d.token, code: d.code, course: d.course, exp: d.exp, preview: !!d.preview };
       store(SESSION_KEY, session);
       if (new URLSearchParams(location.search).get("next") === "launch") { location.href = "/launch.html"; return; }
       await start();

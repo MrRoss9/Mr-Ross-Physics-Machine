@@ -48,6 +48,7 @@
   .mc label:has(input:checked) { border-color: var(--amber); }
   .explain { margin-top: .8rem; padding: .7rem 1rem; background: var(--teal-tint); border-radius: .5rem; font-family: var(--serif); line-height: 1.7; }
   .qnum { color: var(--muted); font-size: .9rem; }
+  .th { font-style: normal; font-family: "Literata", Georgia, "Times New Roman", serif; }
   .goal { display: grid; gap: .5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: .6rem; padding: .8rem 1.1rem; margin-bottom: .8rem; }
   .goal .li { font-weight: 700; }
   .solo { display: inline-block; font-size: .82rem; font-weight: 700; padding: .1rem .55rem; border-radius: 1rem; background: var(--amber-tint); color: var(--ink); margin-left: .4rem; vertical-align: middle; }
@@ -58,6 +59,17 @@
   .learned { background: var(--teal-tint); border-radius: .5rem; padding: .7rem 1.1rem; margin-top: .8rem; font-family: var(--serif); line-height: 1.7; }
   .learned h3 { margin: 0 0 .3rem; }
   .reset { margin-top: .6rem; }
+  .modes { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 .75rem; }
+  .modes button { min-height: 2.5rem; padding: .35rem 1rem; border-radius: 2rem; border: 2px solid var(--rule); background: var(--surface); color: var(--ink); font-weight: 700; cursor: pointer; }
+  .modes button[aria-pressed="true"] { border-color: var(--amber); background: var(--amber-tint); }
+  .modes button:disabled { opacity: .55; cursor: not-allowed; }
+  .custom { background: var(--surface); border: 1px solid var(--rule); border-radius: .75rem; padding: .9rem 1.1rem; margin-top: 1rem; }
+  .custom h3 { margin: 0 0 .5rem; }
+  .opts { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .opts button { min-height: 2.4rem; padding: .3rem .8rem; border-radius: .5rem; border: 2px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; }
+  .opts button[aria-pressed="true"] { border-color: var(--amber); font-weight: 700; }
+  .swatch { width: 2.4rem; padding: 0 !important; }
+  .hud { display: flex; gap: 1.2rem; flex-wrap: wrap; font-weight: 700; margin-bottom: .5rem; }
 </style>
 </head>
 <body>
@@ -68,9 +80,16 @@
     <span class="lv" id="lv"></span>
     <span class="st" id="stars" aria-label="Stars"></span>
   </div>
+  <div class="modes" role="group" aria-label="Game mode">
+    <button type="button" id="m-learn" aria-pressed="true">Learn: 10 levels</button>
+    <button type="button" id="m-unlimited" aria-pressed="false">Unlimited</button>
+    <button type="button" id="m-freedom" aria-pressed="false">Freedom</button>
+    <button type="button" id="m-custom" aria-pressed="false" style="margin-left:auto">Customise</button>
+  </div>
   <div class="stage"><canvas id="cv" width="1280" height="720" aria-label="Slingshot game: drag the ball back and release to launch"></canvas></div>
+  <section class="custom" id="custom" hidden></section>
   <section class="panel" id="panel" aria-live="polite"></section>
-  <p class="small">Launched from ground level onto level ground. No air resistance. <i>g</i> = 9.80 m s<sup>−2</sup>. The dots are 0.100 s apart.</p>
+  <p>In every level: no air resistance; <i>g</i> = 9.80 m s<sup>−2</sup> downwards; the launcher leaves from ground level and lands at the same height; the dots are 0.100 s apart. Each question repeats the information you need.</p>
 </main>
 <script>
 const g = 9.8, DT_DOT = 0.1;
@@ -102,12 +121,12 @@ const SOLO = {
    where mugs can appear (mugs: x range, number of blocks underneath), questions after the hit (qs),
    and what was learned (learned). A mug moves to a new random spot every time the level restarts. */
 const LEVELS = [
-  { title: "1. Reading the dots", li: 0, solo: "U", mugs: [{ x: [11, 18], n: [1, 1] }], qs: ["count"], overlay: "time",
-    sc: ["I can explain that each gap between neighbouring dots is 0.100 s.", "I can use the number of gaps to work out how long the projectile was in the air."],
-    learn: `<p>Your teacher has had a long week, and these mugs look far too happy about it. <b>Drag your teacher back from the slingshot and let go.</b> Pull further for more speed; the direction you pull sets the launch angle above the horizontal.</p>
-      <p>As the projectile flies it leaves a dot every 0.100 s. The space between two neighbouring dots is a <b>gap</b>, and every gap is exactly 0.100 s of flight. A picture like this, showing positions at equal time intervals, is a <b>multi-image representation</b>.</p>
-      <p>Smash the mug (or the block under it), then count the gaps on your arc.</p>`,
-    learned: `Each gap between dots is one equal time interval (0.100 s), so <b>counting gaps measures time</b>: 10 gaps = 1.00 s. Every later level uses this.` },
+  { title: "1. Reading the dots", li: 0, solo: "U", mugs: [{ x: [11, 18], n: [1, 1] }], qs: ["estimate"], overlay: "marks",
+    sc: ["I can explain that the dots are equally spaced in time: one every 0.100 s.", "I can estimate how long a projectile was in the air from its dots."],
+    learn: `<p>Your teacher has had a long week, and these mugs look far too happy about it. <b>Drag the launcher back from the slingshot and let go.</b> Pull further for more speed; the direction you pull sets the launch angle above the horizontal.</p>
+      <p>As the projectile flies it leaves a dot every 0.100 s, so the dots are <b>equally spaced in time</b>, even where they look bunched together near the top. A picture like this, showing positions at equal time intervals, is a <b>multi-image representation</b>.</p>
+      <p>To make reading time easier, every fifth dot is drawn bigger with a ring: each ringed marker is another <b>0.5 s</b> of flight. Smash the mug (or the block under it), then use the markers to estimate the time in the air.</p>`,
+    learned: `The dots record equal time intervals (0.100 s each), so <b>the dots are a clock</b>: count markers to measure time, however close together the dots look. Near the top they bunch up vertically because the projectile is barely rising, not because time slowed down.` },
   { title: "2. The sideways motion", li: 0, solo: "U", mugs: [{ x: [18, 28], n: [1, 2] }], qs: ["mcH"], overlay: "h",
     sc: ["I can describe the horizontal gaps between dots as equal.", "I can explain that the horizontal velocity stays constant because no horizontal force acts."],
     learn: `<p>A projectile's motion can be split into two separate motions happening at the same time: <b>horizontal</b> (sideways) and <b>vertical</b> (up and down).</p>
@@ -120,10 +139,10 @@ const LEVELS = [
       <p>This level combines several ideas: the vertical gaps, the acceleration, and the velocity at the top. That's why it's multistructural.</p>`,
     learned: `Vertically, gravity gives a <b>constant acceleration of 9.80 m s<sup>−2</sup> downwards</b> for the whole flight. The projectile slows on the way up, stops rising for an instant at the top (${vV} = 0 while ${vH} carries on), then speeds up on the way down.` },
   { title: "4. Splitting the launch", li: 1, solo: "M", mugs: [{ x: [20, 30], n: [1, 2] }], qs: ["components"], vectors: true, guided: true,
-    sc: ["I can calculate " + vH + " = <i>v</i> cos <i>θ</i> and " + vV + " = <i>v</i> sin <i>θ</i> from the formula sheet.", "I can check my components using Pythagoras."],
+    sc: ["I can calculate " + vH + " = <i>v</i> cos <span class=th>θ</span> and " + vV + " = <i>v</i> sin <span class=th>θ</span> from the formula sheet.", "I can check my components using Pythagoras."],
     learn: `<p>Levels 2 and 3 showed two separate motions. To calculate anything, you need the launch velocity split the same way, into <b>components</b>: a horizontal part ${vH} and a vertical part ${vV}. As you pull back, the arrows show this split live.</p>
-      <p>From your formula sheet: ${vH} = <i>v</i> cos <i>θ</i> and ${vV} = <i>v</i> sin <i>θ</i>, where <i>v</i> is the launch speed and <i>θ</i> is the angle above the horizontal. Set your calculator to degrees mode.</p>`,
-    learned: `Any velocity can be replaced by two perpendicular components. ${vH} = <i>v</i> cos <i>θ</i> controls the sideways motion and ${vV} = <i>v</i> sin <i>θ</i> controls the up-and-down motion. Combining them with Pythagoras gives back <i>v</i>.` },
+      <p>From your formula sheet: ${vH} = <i>v</i> cos <span class=th>θ</span> and ${vV} = <i>v</i> sin <span class=th>θ</span>, where <i>v</i> is the launch speed and <span class=th>θ</span> is the angle above the horizontal. Set your calculator to degrees mode.</p>`,
+    learned: `Any velocity can be replaced by two perpendicular components. ${vH} = <i>v</i> cos <span class=th>θ</span> controls the sideways motion and ${vV} = <i>v</i> sin <span class=th>θ</span> controls the up-and-down motion. Combining them with Pythagoras gives back <i>v</i>.` },
   { title: "5. Time in the air", li: 2, solo: "M", mugs: [{ x: [25, 34], n: [1, 2] }], qs: ["time"], vectors: true, guided: true,
     sc: ["I can explain why only " + vV + " decides the time of flight.", "I can calculate the time of flight using <i>v</i> = <i>v</i><sub>0</sub> + <i>at</i> vertically."],
     learn: `<p>How long the projectile stays up depends only on its <b>vertical</b> motion: the sideways motion can't keep it up. Take up as positive. It leaves with vertical velocity +${vV} and, landing at the same height, arrives with −${vV} (the motion is symmetrical with no air resistance).</p>
@@ -147,44 +166,45 @@ const LEVELS = [
   { title: "9. Predict the shot", li: 3, solo: "E", kind: "predict", mugs: [{ x: [24, 36], n: [1, 1] }],
     sc: ["I can work backwards from a target distance to the launch speed needed.", "I can test my prediction and explain whether it worked."],
     learn: `<p>Until now you launched first and calculated afterwards. Real physics works the other way: <b>predict, then test</b>. This time you calculate the launch speed first, and the slingshot fires at exactly your answer.</p>`,
-    learned: `You combined the vertical and horizontal motions into one prediction: with <i>t</i> = ${frac("2<i>v</i> sin <i>θ</i>", "<i>g</i>")} and range = <i>v</i> cos <i>θ</i> × <i>t</i>, the range is ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")}. At 45.0°, sin 2<i>θ</i> = 1, so <i>v</i> = √(<i>g</i> × range). This range relationship is <b>not on the formula sheet</b>: you derive it when you need it.` },
+    learned: `You combined the vertical and horizontal motions into one prediction: with <i>t</i> = ${frac("2<i>v</i> sin <span class=th>θ</span>", "<i>g</i>")} and range = <i>v</i> cos <span class=th>θ</span> × <i>t</i>, the range is ${frac("<i>v</i><sup>2</sup> sin 2<span class=th>θ</span>", "<i>g</i>")}. At 45.0°, sin 2<span class=th>θ</span> = 1, so <i>v</i> = √(<i>g</i> × range). This range relationship is <b>not on the formula sheet</b>: you derive it when you need it.` },
   { title: "10. Final boss: two angles, one landing", li: 3, solo: "E", kind: "complement", mugs: [{ x: [20, 34], n: [1, 1] }],
     sc: ["I can predict a second launch angle that gives the same range at the same speed.", "I can explain why complementary angles (adding to 90°) give the same range."],
     learn: `<p>First, smash the mug any way you like. Then the mug moves to exactly where your shot landed, and you must predict a <b>different</b> launch angle, at the same speed, that lands in the same place.</p>`,
-    learned: `Launch angles that add to 90° give the same range at the same speed, because range = ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")} and sin 2<i>θ</i> = sin(180° − 2<i>θ</i>) = sin 2(90° − <i>θ</i>). The steeper shot goes higher and stays up longer but moves sideways more slowly; the two effects cancel exactly. The biggest range is at 45°, where the two angles are the same.` },
+    learned: `Launch angles that add to 90° give the same range at the same speed, because range = ${frac("<i>v</i><sup>2</sup> sin 2<span class=th>θ</span>", "<i>g</i>")} and sin 2<span class=th>θ</span> = sin(180° − 2<span class=th>θ</span>) = sin 2(90° − <span class=th>θ</span>). The steeper shot goes higher and stays up longer but moves sideways more slowly; the two effects cancel exactly. The biggest range is at 45°, where the two angles are the same.` },
 ];
 
 // ---------- questions about a shot (up taken as positive) ----------
+const GIVENS = "No air resistance. <i>g</i> = 9.80 m s<sup>−2</sup> downwards. Launched from ground level and lands at the same height. The dots are 0.100 s apart.";
 function makeQuestion(type, s) {
   const { v, th, vh, vv, T } = s, Hm = (vv * vv) / (2 * g), R = vh * T, tt = vv / g;
   const V = v.toFixed(1), TH = th.toFixed(1);
-  const resolve = `${vH} = <i>v</i> cos <i>θ</i> = ${V} cos ${TH}° = ${f3(vh)} ${MS}; ${vV} = <i>v</i> sin <i>θ</i> = ${V} sin ${TH}° = ${f3(vv)} ${MS}`;
+  const resolve = `${vH} = <i>v</i> cos <span class=th>θ</span> = ${V} cos ${TH}° = ${f3(vh)} ${MS}; ${vV} = <i>v</i> sin <span class=th>θ</span> = ${V} sin ${TH}° = ${f3(vv)} ${MS}`;
   const gaps = T / DT_DOT;
   const Q = {
-    count: { kind: "num", prompt: "Count the gaps between neighbouring dots, from the slingshot to where the projectile landed. Then work out how long it was in the air.",
-      fields: [["Number of gaps", gaps, "", (a) => 1.01], ["Time in the air", T, "s", (a) => Math.max(0.15, 0.06 * a)]],
-      hints: ["A gap is the space between two neighbouring dots, not the dots themselves. Five dots in a row have four gaps between them. The last gap, at the landing point, may be shorter than the others: count it as one.", "Each gap is 0.100 s, so time in the air = number of gaps × 0.100 s. (Ten gaps would be 1.00 s.)"],
-      solution: [`Your arc has about ${Math.round(gaps)} gaps.`, `Time ≈ ${Math.round(gaps)} × 0.100 s = ${(Math.round(gaps) * 0.1).toFixed(1)} s. Calculated exactly, the flight took ${f3(T)} s. From level 5 on you'll calculate this rather than count it.`] },
-    mcH: { kind: "mc", prompt: "Look at the lines dropped from each dot. How do the horizontal gaps between them compare?",
+    estimate: { kind: "num", prompt: "The dots are 0.100 s apart, so each ringed marker (every fifth dot) is another 0.5 s of flight. Use the markers to estimate how long the projectile was in the air. An estimate within about 0.2 s counts.",
+      fields: [["Time in the air (estimate)", T, "s", (a) => Math.max(0.2, 0.1 * a)]],
+      hints: ["Each ringed marker is another 0.5 s after launch: the first ring is at 0.5 s, the second at 1.0 s, and so on.", "Count the ringed markers and multiply by 0.5 s. Then add about 0.1 s for each small dot after the last marker."],
+      solution: [`Your arc has ${Math.floor(T / 0.5)} ringed marker${Math.floor(T / 0.5) === 1 ? "" : "s"} (${(Math.floor(T / 0.5) * 0.5).toFixed(1)} s) plus ${Math.round((T % 0.5) / 0.1)} more small dot${Math.round((T % 0.5) / 0.1) === 1 ? "" : "s"}.`, `So about ${(Math.round(T * 10) / 10).toFixed(1)} s. Calculated exactly, the flight took ${f3(T)} s. From level 5 on you'll calculate this rather than estimate it.`] },
+    mcH: { kind: "mc", prompt: "The dots are 0.100 s apart. Lines have been dropped from each dot to the ground. How do the horizontal gaps between neighbouring lines compare?",
       options: ["They are all equal", "They get bigger", "They get smaller", "Bigger going up, smaller coming down"], answer: 0,
       hints: ["Compare the spacing of the lines along the ground near the slingshot with the spacing near where it landed."],
       explain: `They are all equal: in every 0.100 s the projectile moves the same distance sideways. For your shot each gap is ${f3(vh * 0.1)} m, because ${vH} = ${f3(vh)} ${MS} and ${f3(vh)} × 0.100 = ${f3(vh * 0.1)} m.` },
-    mcV: { kind: "mc", prompt: "Look at the green bars: how far the projectile moved up or down in each 0.100 s. What happens to them?",
+    mcV: { kind: "mc", prompt: "The dots are 0.100 s apart. Each green bar shows how far the projectile moved up or down between one dot and the next (0.100 s). What happens to the bars as the projectile rises and then falls?",
       options: ["They shrink going up and grow coming down", "They stay the same length", "They grow going up and shrink coming down"], answer: 0,
       hints: ["Compare the bars just after launch with the bars near the top, then with the bars near the landing point."],
       explain: `They shrink going up and grow coming down. The vertical velocity changes by the same amount, 9.80 × 0.100 = 0.980 m s<sup>−1</sup>, between every pair of neighbouring dots, because the downward acceleration is constant.` },
-    mcTop: { kind: "mc", prompt: "At the very top of the arc, the projectile's velocity is…",
+    mcTop: { kind: "mc", prompt: "Ignoring air resistance, at the very top of the arc the projectile's velocity is…",
       options: ["zero", "horizontal only", "vertical only", "the same as at launch"], answer: 1,
       hints: ["At the top it has stopped going up. Has it stopped going sideways?"],
       explain: `Horizontal only: ${vV} = 0 for an instant, but ${vH} = ${f3(vh)} ${MS} hasn't changed. The acceleration is still 9.80 m s<sup>−2</sup> downwards at the top; if it were zero there, the projectile would simply stay up.` },
     components: { kind: "num", prompt: "Split your launch velocity into components.",
       fields: [["Horizontal component " + vH, vh, MS], ["Vertical component " + vV, vv, MS]],
-      guide: [`${vH} = <i>v</i> cos <i>θ</i> = ${V} × cos ${TH}° = ?`, `${vV} = <i>v</i> sin <i>θ</i> = ${V} × sin ${TH}° = ?`],
-      hints: [`Use ${vH} = <i>v</i> cos <i>θ</i> and ${vV} = <i>v</i> sin <i>θ</i>, with <i>θ</i> measured above the horizontal.`, "Check your calculator is in degrees mode. Then check: √(" + vH + "<sup>2</sup> + " + vV + "<sup>2</sup>) should equal the launch speed."],
+      guide: [`${vH} = <i>v</i> cos <span class=th>θ</span> = ${V} × cos ${TH}° = ?`, `${vV} = <i>v</i> sin <span class=th>θ</span> = ${V} × sin ${TH}° = ?`],
+      hints: [`Use ${vH} = <i>v</i> cos <span class=th>θ</span> and ${vV} = <i>v</i> sin <span class=th>θ</span>, with <span class=th>θ</span> measured above the horizontal.`, "Check your calculator is in degrees mode. Then check: √(" + vH + "<sup>2</sup> + " + vV + "<sup>2</sup>) should equal the launch speed."],
       solution: [resolve, `Check: √(${f3(vh)}<sup>2</sup> + ${f3(vv)}<sup>2</sup>) = ${V} ${MS}`] },
     time: { kind: "num", prompt: "How long was your projectile in the air?", fields: [["Time of flight <i>t</i>", T, "s"]],
-      guide: [`${vV} = <i>v</i> sin <i>θ</i> = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive, landing at launch height: −${f3(vv)} = ${f3(vv)} + (−9.80)<i>t</i>`, `<i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ?`],
-      hints: [`Only the vertical motion decides the time. Find ${vV} = <i>v</i> sin <i>θ</i> first.`, `Up positive: the vertical velocity goes from +${vV} to −${vV}, so <i>t</i> = ${frac(`2${vV}`, "9.80")}.`],
+      guide: [`${vV} = <i>v</i> sin <span class=th>θ</span> = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive, landing at launch height: −${f3(vv)} = ${f3(vv)} + (−9.80)<i>t</i>`, `<i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ?`],
+      hints: [`Only the vertical motion decides the time. Find ${vV} = <i>v</i> sin <span class=th>θ</span> first.`, `Up positive: the vertical velocity goes from +${vV} to −${vV}, so <i>t</i> = ${frac(`2${vV}`, "9.80")}.`],
       solution: [`${vV} = ${V} sin ${TH}° = ${f3(vv)} ${MS}`, `Up positive: −${f3(vv)} = ${f3(vv)} + (−9.80)<i>t</i>`, `<i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ${f3(T)} s`] },
     range: { kind: "num", prompt: "How far did your projectile travel horizontally before landing?", fields: [["Range", R, "m"]],
       guide: [`${vH} = ${V} cos ${TH}° = ${f3(vh)} ${MS}`, `Time of flight: <i>t</i> = ${frac(`2 × ${f3(vv)}`, "9.80")} = ${f3(T)} s`, `range = ${vH} × <i>t</i> = ${f3(vh)} × ${f3(T)} = ?`],
@@ -212,23 +232,26 @@ async function api(method, body) {
 async function saveGame() {
   try {
     const p = await api("GET"); // fetch fresh so lesson progress saved elsewhere isn't overwritten
-    p.launchLab = { stars: st.stars.slice(0, LEVELS.length), updated: new Date().toISOString() };
+    p.launchLab = { stars: st.stars.slice(0, LEVELS.length), freedomBest: st.free.best, style: st.style, smashed: st.unl.smashed, updated: new Date().toISOString() };
     await api("PUT", p);
     try { const k = `pm-progress-${session.code}`; const local = JSON.parse(localStorage.getItem(k) || "{}"); local.launchLab = p.launchLab; localStorage.setItem(k, JSON.stringify(local)); } catch (e) {}
   } catch (e) { /* offline or signed out: the next level clear tries again */ }
 }
 
 // ---------- state ----------
-const st = { level: 0, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, targets: [], stars: [], queue: [], qi: 0, tries: 0, wrong: 0, debris: [], landed: false, last: 0, extra: {} };
+const st = { mode: "learn", style: { character: "teacher", colour: "amber", effect: "dots", seed: 1 }, free: { level: 1, best: 0, shots: 0, limit: 0 }, unl: { smashed: 0 }, level: 0, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, targets: [], stars: [], queue: [], qi: 0, tries: 0, wrong: 0, debris: [], landed: false, last: 0, extra: {} };
 const L = () => LEVELS[st.level];
 function starsText() { const n = st.stars.reduce((a, b) => a + (b || 0), 0); $("#stars").textContent = n ? `${n} ★` : ""; }
+const learnDone = () => !!(session && session.preview) || LEVELS.every((_, i) => st.stars[i]);
 
 // A target is a column of blocks with a mug on top. Blocks alternate wood and glass.
-function buildTarget(x, n) {
+// mats: one material per block from the ground up ("wood", "glass" or "stone"); hasMug false makes a wall.
+function buildTarget(x, n, mats = null, hasMug = true) {
   const blocks = [];
-  for (let i = 0; i < n; i++) blocks.push({ y: i * BLOCK_H, alive: true, vy: 0, glass: i % 2 === 1 });
-  return { x, blocks, mug: { y: n * BLOCK_H, vy: 0, fallFrom: n * BLOCK_H, smashed: false, t: 0 } };
+  for (let i = 0; i < n; i++) { const m = mats ? mats[i] : i % 2 ? "glass" : "wood"; blocks.push({ y: i * BLOCK_H, alive: true, vy: 0, glass: m === "glass", stone: m === "stone" }); }
+  return { x, blocks, mug: hasMug ? { y: n * BLOCK_H, vy: 0, fallFrom: n * BLOCK_H, smashed: false, t: 0 } : null };
 }
+const mugsLeft = () => st.targets.filter((t) => t.mug && !t.mug.smashed).length;
 function placeTargets() {
   st.targets = L().mugs.map((m) => buildTarget(Math.round(rnd(m.x[0], m.x[1]) * 2) / 2, Math.round(rnd(m.n[0], m.n[1]))));
 }
@@ -242,11 +265,25 @@ const resetLink = () => `<p class="reset"><button class="link" id="reset" type="
 function wireReset() { const r = $("#reset"); if (r) r.addEventListener("click", () => loadLevel(st.level)); }
 
 function loadLevel(i, note = "") {
+  setMode("learn");
   Object.assign(st, { level: i, phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, queue: [], qi: 0, tries: 0, wrong: 0, debris: [], extra: {} });
   placeTargets();
-  $("#lv").textContent = `Level ${i + 1} of ${LEVELS.length} · ${SOLO[LEVELS[i].solo][0]}`;
-  if (L().kind === "predict") return predictPanel(note);
-  aimPanel(note); starsText();
+  $("#lv").textContent = `Learn · Level ${i + 1} of ${LEVELS.length} · ${SOLO[LEVELS[i].solo][0]}`;
+  if (L().kind === "predict") return predictPanel(note + previewBar());
+  aimPanel(note + previewBar()); starsText(); wirePreview();
+}
+// Teacher preview (switched on per code from the teacher page): jump to any level without changing saved progress.
+function previewBar() {
+  if (!session || !session.preview) return "";
+  const opts = (n) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  return `<div class="fb form"><b>Teacher preview.</b> Jump to Learn level <select id="pv-learn" class="field" style="width:auto;min-height:2.2rem">${opts(LEVELS.length)}</select>
+    or Freedom level <select id="pv-free" class="field" style="width:auto;min-height:2.2rem">${opts(30)}</select> <button class="btn quiet" id="pv-go" type="button">Go to Freedom level</button></div>`;
+}
+function wirePreview() {
+  const l = $("#pv-learn"); if (!l) return;
+  l.value = String(st.level + 1);
+  l.addEventListener("change", () => loadLevel(Number(l.value) - 1));
+  $("#pv-go").addEventListener("click", () => startFreedom(Number($("#pv-free").value)));
 }
 function aimPanel(msg = "") {
   const lv = L();
@@ -291,11 +328,13 @@ function launch(v, th) {
   st.trails = st.trails.slice(-2);
   const vh = v * Math.cos(rad(th)), vv = v * Math.sin(rad(th)), T = (2 * vv) / g;
   st.shot = { v, th, vh, vv, T, t0: performance.now(), rate: Math.max(1, T / 3.2) };
-  st.cur = []; st.landed = false; st.phase = "flying"; st.smashedThisShot = 0;
-  $("#panel").innerHTML = `<h2>${L().title}</h2><p class="shotinfo">Launched at <i>v</i> = ${v.toFixed(1)} ${MS}, <i>θ</i> = ${th.toFixed(1)}° above the horizontal.</p>`;
+  st.cur = []; st.landed = false; st.phase = "flying"; st.smashedThisShot = 0; st.thud = null;
+  if (st.mode === "freedom") st.free.shots++;
+  if (st.mode !== "learn") { hud(); return; }
+  $("#panel").innerHTML = `<h2>${L().title}</h2><p class="shotinfo">Launched at <i>v</i> = ${v.toFixed(1)} ${MS}, <span class=th>θ</span> = ${th.toFixed(1)}° above the horizontal.</p>`;
 }
 function supportHeight(t, upto) { let h = 0; for (let i = 0; i < upto; i++) if (t.blocks[i].alive) h += BLOCK_H; return h; }
-function smashMug(t, now) { if (t.mug.smashed) return; t.mug.smashed = true; t.mug.t = now; st.smashedThisShot++; }
+function smashMug(t, now) { if (!t.mug || t.mug.smashed) return; t.mug.smashed = true; t.mug.t = now; st.smashedThisShot++; }
 function physics(now, dt) {
   // blocks and mugs settle under gravity when something below them breaks
   for (const t of st.targets) {
@@ -304,7 +343,8 @@ function physics(now, dt) {
       const rest = supportHeight(t, i);
       if (b.y > rest + 1e-3) { b.vy -= g * 1.6 * dt; b.y = Math.max(rest, b.y + b.vy * dt); if (b.y === rest) b.vy = 0; }
     });
-    const m = t.mug, restM = supportHeight(t, t.blocks.length);
+    const m = t.mug; if (!m) continue;
+    const restM = supportHeight(t, t.blocks.length);
     if (m.y > restM + 1e-3) { m.vy -= g * 1.6 * dt; m.y = Math.max(restM, m.y + m.vy * dt); if (m.y === restM) { m.vy = 0; if (m.fallFrom - restM > 0.6) smashMug(t, now); } }
     else m.fallFrom = m.y;
   }
@@ -315,7 +355,7 @@ function breakBlock(t, b) {
   b.alive = false;
   for (let k = 0; k < 10; k++) st.debris.push({ x: t.x + rnd(-1.4, 1.4), y: b.y + rnd(0, BLOCK_H), vx: rnd(-2, 4), vy: rnd(1, 6), life: rnd(0.6, 1.2), glass: b.glass });
 }
-const falling = () => st.targets.some((t) => t.mug.y > supportHeight(t, t.blocks.length) + 1e-3 || t.blocks.some((b, i) => b.alive && b.y > supportHeight(t, i) + 1e-3));
+const falling = () => st.targets.some((t) => (t.mug && t.mug.y > supportHeight(t, t.blocks.length) + 1e-3) || t.blocks.some((b, i) => b.alive && b.y > supportHeight(t, i) + 1e-3));
 function stepFlight(now) {
   const s = st.shot;
   if (!st.landed) {
@@ -325,22 +365,25 @@ function stepFlight(now) {
     while (st.cur.length <= n) { const tk = st.cur.length * DT_DOT; st.cur.push({ x: s.vh * tk, y: s.vv * tk - 0.5 * g * tk * tk }); }
     const p = st.ball, r = 0.5;
     for (const tg of st.targets) {
+      for (const b of tg.blocks) if (b.alive && b.stone && p.x > tg.x - BLOCK_W / 2 - 0.3 && p.x < tg.x + BLOCK_W / 2 + 0.3 && p.y > b.y && p.y < b.y + BLOCK_H + 0.3) { st.cur.push({ x: p.x, y: p.y, end: true }); st.landed = true; st.landedAt = now; st.thud = { x: p.x, y: p.y, t: now }; return; }
       const m = tg.mug;
-      if (!m.smashed && p.x > tg.x - MUG_W / 2 - r && p.x < tg.x + MUG_W / 2 + r && p.y > m.y - r && p.y < m.y + MUG_H + r) smashMug(tg, now);
-      for (const b of tg.blocks) if (b.alive && p.x > tg.x - BLOCK_W / 2 - r && p.x < tg.x + BLOCK_W / 2 + r && p.y > b.y - r && p.y < b.y + BLOCK_H + r) breakBlock(tg, b);
+      if (m && !m.smashed && p.x > tg.x - MUG_W / 2 - r && p.x < tg.x + MUG_W / 2 + r && p.y > m.y - r && p.y < m.y + MUG_H + r) smashMug(tg, now);
+      for (const b of tg.blocks) if (b.alive && !b.stone && p.x > tg.x - BLOCK_W / 2 - r && p.x < tg.x + BLOCK_W / 2 + r && p.y > b.y - r && p.y < b.y + BLOCK_H + r) breakBlock(tg, b);
     }
     if (t >= s.T) { st.cur.push({ x: s.vh * s.T, y: 0, end: true }); st.landed = true; st.landedAt = now; }
   } else if (!falling() && now - st.landedAt > 400) afterFlight();
 }
 function afterFlight() {
+  if (st.mode === "unlimited") return unlimitedAfter();
+  if (st.mode === "freedom") return freedomAfter();
   const lv = L();
-  const allDown = st.targets.every((t) => t.mug.smashed);
+  const allDown = st.targets.every((t) => !t.mug || t.mug.smashed);
   if (lv.kind === "complement" && allDown && !st.extra.first) return complementStep(st.shot);
   if (lv.kind === "complement" && st.extra.first) return complementResult(allDown);
   if (lv.kind === "predict") return predictResult(allDown);
   if (!allDown) {
     st.phase = "aim";
-    const down = st.targets.filter((t) => t.mug.smashed).length;
+    const down = st.targets.filter((t) => t.mug && t.mug.smashed).length;
     aimPanel(st.smashedThisShot ? `<div class="fb correct">Smashed! ${down} of ${st.targets.length} mugs down. Keep going.</div>`
       : `<div class="fb form">Missed. Your last two arcs stay faintly on screen as a guide: adjust your pull and try again.</div>`);
     return;
@@ -353,7 +396,7 @@ function afterFlight() {
 function askQuestion() {
   const lv = L(), q = st.queue[st.qi], s = st.shot; st.tries = 0;
   const top = st.qi === 0 ? `<div class="fb correct">Mug smashed! Now answer ${st.queue.length > 1 ? "these questions" : "this question"} about the shot that did it.</div>` : "";
-  const info = `<p class="shotinfo">Your shot: <i>v</i> = ${s.v.toFixed(1)} ${MS} at <i>θ</i> = ${s.th.toFixed(1)}° above the horizontal, from ground level onto level ground.</p>`;
+  const info = `<div class="shotinfo"><b>Your shot:</b> launched at <i>v</i> = ${s.v.toFixed(1)} ${MS}, <span class=th>θ</span> = ${s.th.toFixed(1)}° above the horizontal.<br><b>Given:</b> ${GIVENS}</div>`;
   const counter = st.queue.length > 1 ? `<p class="qnum">Question ${st.qi + 1} of ${st.queue.length}</p>` : "";
   const body = q.kind === "mc"
     ? `<div class="mc" role="radiogroup">${q.options.map((o, i) => `<label><input type="radio" name="mc" value="${i}"> ${o}</label>`).join("")}</div>`
@@ -398,6 +441,7 @@ function correct(q) {
 }
 function levelClear(extraHtml = "") {
   const stars = st.wrong === 0 ? 3 : st.wrong === 1 ? 2 : 1;
+  if (session && session.preview) { st.phase = "cleared"; return previewClear(extraHtml); }
   st.stars[st.level] = Math.max(stars, st.stars[st.level] || 0); starsText(); st.phase = "cleared"; saveGame();
   const lv = L(), last = st.level === LEVELS.length - 1;
   $("#panel").innerHTML = `<h2>${lv.title}</h2><div class="fb correct">Level clear! ${"★".repeat(stars)}</div>${extraHtml}
@@ -414,15 +458,16 @@ function predictPanel(note = "") {
   const t = st.targets[0], D = t.x;
   st.extra = { D, th: 45.0 };
   st.queue = [{ kind: "num", fields: [["Launch speed needed", Math.sqrt(g * D), MS]],
-    hints: [`Write both motions for a 45.0° launch: ${vH} = <i>v</i> cos 45.0°, ${vV} = <i>v</i> sin 45.0°, and the time of flight is <i>t</i> = ${frac(`2${vV}`, "9.80")} (level 5).`, `Range = ${vH} × <i>t</i> = ${frac("2<i>v</i><sup>2</sup> sin <i>θ</i> cos <i>θ</i>", "<i>g</i>")} = ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")}. At 45.0°, sin 90° = 1, so range = ${frac("<i>v</i><sup>2</sup>", "<i>g</i>")}. Rearrange for <i>v</i>.`],
+    hints: [`Write both motions for a 45.0° launch: ${vH} = <i>v</i> cos 45.0°, ${vV} = <i>v</i> sin 45.0°, and the time of flight is <i>t</i> = ${frac(`2${vV}`, "9.80")} (level 5).`, `Range = ${vH} × <i>t</i> = ${frac("2<i>v</i><sup>2</sup> sin <span class=th>θ</span> cos <span class=th>θ</span>", "<i>g</i>")} = ${frac("<i>v</i><sup>2</sup> sin 2<span class=th>θ</span>", "<i>g</i>")}. At 45.0°, sin 90° = 1, so range = ${frac("<i>v</i><sup>2</sup>", "<i>g</i>")}. Rearrange for <i>v</i>.`],
     solution: [`At 45.0°: range = ${frac("<i>v</i><sup>2</sup> sin 90°", "9.80")} = ${frac("<i>v</i><sup>2</sup>", "9.80")}`, `<i>v</i><sup>2</sup> = 9.80 × ${D.toFixed(1)}`, `<i>v</i> = √(${f3(g * D)}) = ${f3(Math.sqrt(g * D))} ${MS}`] }];
   st.qi = 0; st.tries = 0; st.wrong = 0; st.phase = "predict";
   const lv = L();
   $("#panel").innerHTML = `<h2>${lv.title}</h2>${note}${goalBox()}<div class="learn">${lv.learn}</div>
-    <p class="story"><b>The mug's block is centred ${D.toFixed(1)} m from the slingshot, at ground level. The slingshot is locked at 45.0° above the horizontal. What launch speed will land the projectile there?</b></p>
+    <p class="story"><b>The mug's block is centred ${D.toFixed(1)} m from the slingshot, at ground level. The slingshot is locked at <span class=th>θ</span> = 45.0° above the horizontal. What launch speed will land the projectile there?</b></p>
+    <div class="shotinfo"><b>Given:</b> range = ${D.toFixed(1)} m; <span class=th>θ</span> = 45.0°; launched from ground level and lands at the same height; no air resistance; <i>g</i> = 9.80 m s<sup>−2</sup> downwards.</div>
     <form id="qf" novalidate><div class="fields"><label><span class="q">Launch speed</span><input class="field" id="a0" inputmode="decimal" autocomplete="off"><span class="unit">${MS}</span></label></div>
     <button class="btn" type="submit">Check my prediction</button></form><div id="fb"></div><div id="hints"></div><div class="sol" id="sol"></div>${resetLink()}`;
-  wireReset(); starsText();
+  wireReset(); starsText(); wirePreview();
   $("#qf").addEventListener("submit", (e) => { e.preventDefault(); predictCheck(); });
 }
 function predictCheck() {
@@ -453,12 +498,13 @@ function complementStep(s, retry = false) {
   st.trails = [st.extra.firstTrail]; st.cur = [];
   st.phase = "complement"; st.tries = 0; st.wrong = 0;
   const other = 90 - s.th;
-  st.queue = [{ hints: ["Range depends on sin 2<i>θ</i>. Which other angle gives the same value of sin 2<i>θ</i>?", `sin 2<i>θ</i> = sin(180° − 2<i>θ</i>). So the other angle is 90° − <i>θ</i>.`],
-    solution: [`Range = ${frac("<i>v</i><sup>2</sup> sin 2<i>θ</i>", "<i>g</i>")}`, `sin(2 × ${s.th.toFixed(1)}°) = sin(180° − 2 × ${s.th.toFixed(1)}°) = sin(2 × ${other.toFixed(1)}°)`, `So <i>θ</i> = 90° − ${s.th.toFixed(1)}° = ${other.toFixed(1)}° gives the same range.`] }];
+  st.queue = [{ hints: ["Range depends on sin 2<span class=th>θ</span>. Which other angle gives the same value of sin 2<span class=th>θ</span>?", `sin 2<span class=th>θ</span> = sin(180° − 2<span class=th>θ</span>). So the other angle is 90° − <span class=th>θ</span>.`],
+    solution: [`Range = ${frac("<i>v</i><sup>2</sup> sin 2<span class=th>θ</span>", "<i>g</i>")}`, `sin(2 × ${s.th.toFixed(1)}°) = sin(180° − 2 × ${s.th.toFixed(1)}°) = sin(2 × ${other.toFixed(1)}°)`, `So <span class=th>θ</span> = 90° − ${s.th.toFixed(1)}° = ${other.toFixed(1)}° gives the same range.`] }];
   const lv = L();
   $("#panel").innerHTML = `<h2>${lv.title}</h2><div class="fb correct">Smashed! A fresh mug now sits exactly where that shot landed, ${f3(R)} m away.</div>${goalBox()}
-    <p class="shotinfo">Your shot: <i>v</i> = ${s.v.toFixed(1)} ${MS} at <i>θ</i> = ${s.th.toFixed(1)}°.</p>
+    <p class="shotinfo">Your shot: <i>v</i> = ${s.v.toFixed(1)} ${MS} at <span class=th>θ</span> = ${s.th.toFixed(1)}°.</p>
     <p class="story"><b>Keeping the speed at ${s.v.toFixed(1)} ${MS}, predict a different launch angle that lands in exactly the same place.</b></p>
+    <div class="shotinfo"><b>Given:</b> first shot <i>v</i> = ${s.v.toFixed(1)} ${MS} at <span class=th>θ</span> = ${s.th.toFixed(1)}°; range = ${f3(R)} m; launched from ground level and lands at the same height; no air resistance; <i>g</i> = 9.80 m s<sup>−2</sup>.</div>
     <form id="qf" novalidate><div class="fields"><label><span class="q">Other launch angle</span><input class="field" id="a0" inputmode="decimal" autocomplete="off"><span class="unit">°</span></label></div>
     <button class="btn" type="submit">Check my prediction</button></form><div id="fb"></div><div id="hints"></div><div class="sol" id="sol"></div>${resetLink()}`;
   wireReset();
@@ -486,14 +532,132 @@ function complementResult(hit) {
   complementStep(st.extra.first, true); // same mug spot, another try
 }
 
+
+// ---------- modes ----------
+function setMode(m) {
+  st.mode = m;
+  for (const k of ["learn", "unlimited", "freedom"]) $(`#m-${k}`).setAttribute("aria-pressed", String(k === m));
+  updateModeButtons();
+}
+function updateModeButtons() {
+  const fb = $("#m-freedom"), open = learnDone();
+  fb.disabled = !open; fb.textContent = open ? "Freedom" : "Freedom 🔒";
+  fb.title = open ? "" : "Clear all 10 Learn levels to unlock";
+}
+function hud() {
+  if (st.mode === "unlimited") $("#hudline").innerHTML = `<span>Mugs left: ${mugsLeft()}</span><span>Mugs smashed in total: ${st.unl.smashed}</span>`;
+  if (st.mode === "freedom") $("#hudline").innerHTML = `<span>Level ${st.free.level}</span><span>Mugs left: ${mugsLeft()}</span><span>Launches left: ${st.free.limit - st.free.shots}</span>`;
+}
+
+// Layout generator for Unlimited and Freedom. Difficulty d grows with the level.
+function generate(d, rand) {
+  const nMugs = Math.min(1 + Math.ceil(d / 2), 7), targets = [], used = [];
+  const free = (x, gap) => used.every((u) => Math.abs(u - x) >= gap);
+  const maxH = Math.min(1 + d, 8), stoneP = d < 3 ? 0 : Math.min(0.12 + d * 0.03, 0.45);
+  for (let i = 0, tries = 0; i < nMugs && tries < 400; tries++) {
+    const x = Math.round((14 + rand() * 44) * 2) / 2; if (!free(x, BLOCK_W + 0.8)) continue;
+    const n = Math.floor(rand() * (maxH + 1));
+    const mats = Array.from({ length: n }, () => (rand() < stoneP ? "stone" : rand() < 0.5 ? "wood" : "glass"));
+    targets.push(buildTarget(x, n, mats)); used.push(x); i++;
+  }
+  // from difficulty 4: stone walls in front of some mugs
+  const walls = d < 4 ? 0 : Math.min(Math.floor((d - 2) / 2), 3);
+  for (let w = 0, tries = 0; w < walls && tries < 200; tries++) {
+    const shield = targets[Math.floor(rand() * targets.length)], x = shield.x - (BLOCK_W + 0.6 + rand() * 3);
+    if (x < 9 || !free(x, BLOCK_W + 0.2)) continue;
+    const n = 2 + Math.floor(rand() * Math.min(2 + d / 2, 6));
+    targets.push(buildTarget(x, n, Array(n).fill("stone"), false)); used.push(x); w++;
+  }
+  return targets;
+}
+
+// Unlimited: endless random layouts, no questions, no launch limit.
+function startUnlimited() {
+  setMode("unlimited");
+  Object.assign(st, { phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, debris: [] });
+  st.targets = generate(2 + Math.floor(Math.random() * 4), Math.random);
+  $("#lv").textContent = "Unlimited";
+  $("#panel").innerHTML = `<h2>Unlimited</h2><div class="hud" id="hudline"></div>
+    <p class="story">No questions and no limits: launch as many times as you like. Stone blocks can't be broken and stop the launcher dead, so go over them or knock out what's underneath. When every mug is smashed, a new layout appears. Use <b>Customise</b> to change your launcher and trail.</p>
+    <div class="tools"><button class="btn quiet" id="newlayout" type="button">New layout</button></div>`;
+  $("#newlayout").addEventListener("click", startUnlimited);
+  hud();
+}
+function unlimitedAfter() {
+  st.unl.smashed += st.smashedThisShot; st.phase = "aim"; hud();
+  if (st.smashedThisShot) saveGame();
+  if (!mugsLeft()) { $("#hudline").insertAdjacentHTML("afterend", `<div class="fb correct">Every mug smashed! New layout coming…</div>`); setTimeout(() => st.mode === "unlimited" && startUnlimited(), 1400); }
+}
+
+// Freedom: unlocked after the 10 Learn levels. Harder each level, with a launch limit.
+function startFreedom(level, note = "") {
+  if (!learnDone()) return;
+  setMode("freedom");
+  Object.assign(st, { phase: "aim", trails: [], cur: [], ball: null, pull: null, shot: null, debris: [] });
+  st.targets = generate(level + 1, mulberry(level * 9973 + 17)); // same layout every time this level is played
+  const n = st.targets.filter((t) => t.mug).length;
+  st.free.level = level; st.free.shots = 0; st.free.limit = n + Math.max(1, 4 - Math.floor(level / 3));
+  $("#lv").textContent = `Freedom · Level ${level}`;
+  $("#panel").innerHTML = `<h2>Freedom: level ${level}</h2>${note}<div class="hud" id="hudline"></div>
+    <p class="story">Smash every mug within the launch limit. Run out of launches and the level restarts. Each level adds mugs, taller towers, unbreakable stone and less room for error.${st.free.best ? ` Your best: level ${st.free.best}.` : ""}</p>
+    <div class="tools"><button class="btn quiet" id="restartf" type="button">Restart this level</button>${level > 1 ? `<button class="btn quiet" id="prevf" type="button">Back a level</button>` : ""}</div>`;
+  $("#restartf").addEventListener("click", () => startFreedom(level));
+  const pv = $("#prevf"); if (pv) pv.addEventListener("click", () => startFreedom(level - 1));
+  hud();
+}
+function freedomAfter() {
+  st.phase = "aim"; hud();
+  const lvl = st.free.level;
+  if (!mugsLeft()) {
+    st.free.best = Math.max(st.free.best, lvl); saveGame(); st.phase = "cleared";
+    $("#panel").innerHTML = `<h2>Freedom: level ${lvl} cleared!</h2><div class="fb correct">Every mug smashed with ${st.free.limit - st.free.shots} launch${st.free.limit - st.free.shots === 1 ? "" : "es"} to spare.</div>
+      <div class="tools"><button class="btn" id="nextf" type="button">Level ${lvl + 1}</button><button class="btn quiet" id="againf" type="button">Replay level ${lvl}</button></div>`;
+    $("#nextf").addEventListener("click", () => startFreedom(lvl + 1));
+    $("#againf").addEventListener("click", () => startFreedom(lvl));
+    $("#nextf").focus();
+    return;
+  }
+  if (st.free.shots >= st.free.limit) {
+    st.phase = "cleared";
+    $("#panel").innerHTML = `<h2>Freedom: level ${lvl}</h2><div class="fb wrong">Out of launches with ${mugsLeft()} mug${mugsLeft() === 1 ? "" : "s"} still standing. The level restarts.</div>
+      <div class="tools"><button class="btn" id="retryf" type="button">Try level ${lvl} again</button></div>`;
+    $("#retryf").addEventListener("click", () => startFreedom(lvl)); $("#retryf").focus();
+  }
+}
+
+// ---------- customise ----------
+function customPanel() {
+  const c = $("#custom"), sty = st.style;
+  const btns = (obj, key) => Object.entries(obj).map(([k, v]) => `<button type="button" data-k="${key}" data-v="${k}" aria-pressed="${sty[key] === k}">${v}</button>`).join("");
+  c.innerHTML = `<h3>Customise your launch</h3>
+    <p class="small">Your choices save to your code and work in every mode. Hold the slingshot to preview.</p>
+    <b>Launcher</b><div class="opts">${btns(CHARACTERS, "character")}<button type="button" id="gen">Generate a new creature</button></div>
+    <b>Trail colour</b><div class="opts">${Object.entries(COLOURS).map(([k, v]) => `<button type="button" class="${v ? "swatch" : ""}" data-k="colour" data-v="${k}" aria-pressed="${sty.colour === k}" aria-label="${k}" title="${k}" style="${v ? `background:${v}` : "background:linear-gradient(90deg,#e04,#e8b523,#1f9a8c,#3c8ddb,#a4e)"}">${v ? "" : "Rainbow"}</button>`).join("")}</div>
+    <b>Trail effect</b><div class="opts">${btns(EFFECTS, "effect")}</div>
+    <p class="small">The dots stay exactly 0.100 s apart whichever effect you choose, so the physics still reads the same.</p>`;
+  c.querySelectorAll("button[data-k]").forEach((b) => b.addEventListener("click", () => { st.style[b.dataset.k] = b.dataset.v; saveGame(); customPanel(); }));
+  $("#gen").addEventListener("click", () => { st.style.seed = Math.floor(Math.random() * 1e9); st.style.character = "creature"; saveGame(); customPanel(); });
+}
+
+function previewClear(extraHtml) {
+  const lv = L(), last = st.level === LEVELS.length - 1;
+  $("#panel").innerHTML = `<h2>${lv.title}</h2><div class="fb correct">Level clear (teacher preview: progress not saved).</div>${extraHtml}
+    <div class="learned"><h3>What you just learned</h3>${lv.learned}</div>${goalBox(true)}
+    <div class="tools"><button class="btn" id="next" type="button">${last ? "Finish" : "Next level"}</button><button class="btn quiet" id="again" type="button">Play this level again (new mug spot)</button></div>`;
+  $("#next").addEventListener("click", () => (last ? finish() : loadLevel(st.level + 1)));
+  $("#again").addEventListener("click", () => loadLevel(st.level));
+}
 function finish() {
   const total = st.stars.reduce((a, b) => a + (b || 0), 0);
   st.phase = "done"; st.trails = []; st.cur = []; st.ball = null; st.targets = [];
   $("#lv").textContent = "Complete";
   $("#panel").innerHTML = `<div class="done"><h2>Every mug smashed</h2><p class="big">${total} ★</p><p>${total} of ${LEVELS.length * 3} stars.</p>
     <p class="story">You went from reading dots (one idea), to describing the two motions (several ideas), to linking them through time (relational), to predicting shots before they happened (extended abstract). Horizontal and vertical motion are independent and linked only by time: that is Subtopic 1.1, and your first assessment, the Practical Design Investigation, is built on it.</p>
-    <div class="tools" style="justify-content:center"><button class="btn" id="again" type="button">Play again from level 1</button></div></div>`;
+    <p class="story"><b>Freedom mode is now unlocked.</b> No questions, more mugs, tougher structures and a launch limit.</p>
+    <div class="tools" style="justify-content:center"><button class="btn" id="free" type="button">Play Freedom mode</button><button class="btn quiet" id="again" type="button">Play Learn mode again from level 1</button></div></div>`;
+  updateModeButtons();
   $("#again").addEventListener("click", () => loadLevel(0));
+  $("#free").addEventListener("click", () => startFreedom(Math.max(1, st.free.best + 1)));
 }
 
 // ---------- drawing ----------
@@ -510,16 +674,18 @@ function draw(now) {
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = dark ? "#24343F" : "#BFCBD4"; ctx.fillRect(0, Y0, W, H - Y0);
   ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, Y0); ctx.lineTo(W, Y0); ctx.stroke();
-  ctx.fillStyle = css("--muted"); ctx.font = "20px Atkinson Hyperlegible, sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = css("--muted"); ctx.font = "20px 'Atkinson Hyperlegible', Literata, Georgia, sans-serif"; ctx.textAlign = "center";
   for (let x = 0; X(x) < W - 20; x += 5) { ctx.fillRect(X(x) - 1, Y0, 2, 10); ctx.fillText(`${x} m`, X(x), Y0 + 34); }
   ctx.textAlign = "left";
   for (let y = 5; Y(y) > 20; y += 5) { ctx.fillRect(8, Y(y) - 1, 10, 2); ctx.fillText(`${y} m`, 22, Y(y) + 7); }
   const lv = L();
-  for (const tr of st.trails) dots(tr, 0.22);
+  for (const tr of st.trails) dots(tr, 0.22, now);
   const after = st.phase === "question" || st.phase === "cleared";
-  if (after && lv.overlay) overlay(lv.overlay);
-  dots(st.cur, 0.95);
-  for (const t of st.targets) { t.blocks.forEach((b) => b.alive && block(t.x, b)); mug(t, now); }
+  if (st.mode === "learn" && after && lv.overlay) overlay(lv.overlay);
+  dots(st.cur, 0.95, now);
+  if (st.mode === "learn" && lv.overlay === "marks") markers(st.cur);
+  for (const t of st.targets) { t.blocks.forEach((b) => b.alive && block(t.x, b)); if (t.mug) mug(t, now); }
+  if (st.thud && now - st.thud.t < 500) { ctx.strokeStyle = "#3E4750"; ctx.lineWidth = 3; const r = 10 + (now - st.thud.t) / 12; ctx.beginPath(); ctx.arc(X(st.thud.x), Y(st.thud.y), r, 0, 7); ctx.stroke(); }
   debris();
   slingshot();
   const r = rest();
@@ -527,16 +693,20 @@ function draw(now) {
     const p = st.pull ? { x: r.x + st.pull.dx, y: r.y + st.pull.dy } : r;
     const a = st.pull ? aimFromPull(st.pull) : null;
     if (st.pull) bands(p);
-    if (lv.vectors && a) vectors(a);
+    if (st.mode === "learn" && lv.vectors && a) vectors(a);
     ball(p.x, p.y);
     if (st.pull) readout(a);
   } else if (st.phase === "predict" || st.phase === "complement") ball(r.x, r.y);
-  else if (st.phase === "flying" && st.ball && !st.landed) ball(X(st.ball.x), Y(st.ball.y));
-  if (after && lv.vectors && st.shot) vectors(st.shot);
+  else if (st.phase === "flying" && st.ball && !st.landed) ball(X(st.ball.x), Y(st.ball.y), now, true);
+  else if (st.phase === "flying" && st.landed && st.thud) ball(X(st.thud.x), Y(st.thud.y), now, false);
+  else if (st.phase === "idle") ball(r.x, r.y);
+  if (st.mode === "learn" && after && lv.vectors && st.shot) vectors(st.shot);
   if (st.phase === "predict" && st.extra.D) callout(`Target: ${st.extra.D.toFixed(1)} m away`, X(st.extra.D), 110);
 }
 function block(x, b) {
   const px = X(x - BLOCK_W / 2), py = Y(b.y + BLOCK_H), w = BLOCK_W * K, h = BLOCK_H * K;
+  if (b.stone) { ctx.fillStyle = "#7D8791"; ctx.fillRect(px, py, w, h); ctx.strokeStyle = "#3E4750"; ctx.lineWidth = 2.5; ctx.strokeRect(px, py, w, h);
+    ctx.fillStyle = "#6A737C"; for (const [fx, fy] of [[0.2, 0.3], [0.6, 0.6], [0.8, 0.25], [0.4, 0.75]]) { ctx.beginPath(); ctx.arc(px + w * fx, py + h * fy, 3.5, 0, 7); ctx.fill(); } return; }
   if (b.glass) { ctx.fillStyle = "rgba(160,205,230,0.55)"; ctx.fillRect(px, py, w, h); ctx.strokeStyle = "#5B8FB0"; ctx.lineWidth = 2; ctx.strokeRect(px, py, w, h);
     ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.moveTo(px + 6, py + h - 6); ctx.lineTo(px + 18, py + 6); ctx.stroke(); }
   else { ctx.fillStyle = "#C08A4E"; ctx.fillRect(px, py, w, h); ctx.strokeStyle = "#6B4A2B"; ctx.lineWidth = 2; ctx.strokeRect(px, py, w, h);
@@ -549,7 +719,7 @@ function overlay(kind) {
   const pts = st.cur.filter((p) => !p.end);
   if (pts.length < 2) return;
   ctx.save();
-  if (kind === "time" && st.phase === "cleared") {
+  if ((kind === "time" || kind === "marks") && st.phase === "cleared") {
     pts.forEach((p, i) => { if (i > 0 && i % 5 === 0) label(`${(i * 0.1).toFixed(1)} s`, X(p.x), Y(p.y) - 16, css("--teal")); });
   }
   if (kind === "h") {
@@ -581,7 +751,7 @@ function vectors(a) {
   label(`vV = ${f3(vv)} m s⁻¹`, ox + vh * s + 12, oy - (vv * s) / 2, css("--teal"), "left");
 }
 function label(txt, x, y, col, align = "center") {
-  ctx.font = "bold 20px Atkinson Hyperlegible, sans-serif"; const w = ctx.measureText(txt).width;
+  ctx.font = "bold 20px 'Atkinson Hyperlegible', Literata, Georgia, sans-serif"; const w = ctx.measureText(txt).width;
   const bx = align === "center" ? x - w / 2 - 8 : x - 4;
   ctx.fillStyle = css("--surface"); ctx.globalAlpha = 0.92; ctx.fillRect(bx, y - 20, w + 16, 28); ctx.globalAlpha = 1;
   ctx.fillStyle = col; ctx.textAlign = "left"; ctx.fillText(txt, bx + 8, y);
@@ -592,23 +762,95 @@ function arrow(x1, y1, x2, y2, col) {
   ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 14 * Math.cos(a - 0.4), y2 - 14 * Math.sin(a - 0.4)); ctx.lineTo(x2 - 14 * Math.cos(a + 0.4), y2 - 14 * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
 }
 function callout(txt, x, y) {
-  ctx.font = "bold 22px Atkinson Hyperlegible, sans-serif"; const w = ctx.measureText(txt).width;
+  ctx.font = "bold 22px 'Atkinson Hyperlegible', Literata, Georgia, sans-serif"; const w = ctx.measureText(txt).width;
   const bx = Math.min(Math.max(x - w / 2 - 12, 40), W - w - 40);
   ctx.fillStyle = css("--surface"); ctx.globalAlpha = 0.92; ctx.fillRect(bx, y - 28, w + 24, 40); ctx.globalAlpha = 1;
   ctx.fillStyle = css("--teal"); ctx.textAlign = "left"; ctx.fillText(txt, bx + 12, y);
 }
-function dots(arr, alpha) {
-  ctx.fillStyle = css("--amber"); ctx.globalAlpha = alpha;
-  for (const p of arr) { ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 7); ctx.fill(); }
+const COLOURS = { amber: "#E07A1F", teal: "#1F9A8C", pink: "#E0478F", gold: "#E8B523", sky: "#3C8DDB", rainbow: null };
+const EFFECTS = { dots: "Dots", sparkle: "Sparkles", comet: "Comet tail", bubbles: "Bubbles", fire: "Fire" };
+function trailColour(i, now) {
+  if (st.style.effect === "fire") return ["#E8B523", "#E07A1F", "#C9361B"][(i + Math.floor(now / 90)) % 3];
+  const c = COLOURS[st.style.colour];
+  return c || `hsl(${(i * 24) % 360} 80% 52%)`;
+}
+function dots(arr, alpha, now = 0) {
+  const fx = st.style.effect; ctx.globalAlpha = alpha;
+  if (fx === "comet" && arr.length > 1) {
+    for (let i = 1; i < arr.length; i++) { ctx.strokeStyle = trailColour(i, now); ctx.lineWidth = 2 + 8 * (i / arr.length); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X(arr[i - 1].x), Y(arr[i - 1].y)); ctx.lineTo(X(arr[i].x), Y(arr[i].y)); ctx.stroke(); }
+  }
+  arr.forEach((p, i) => {
+    const x = X(p.x), y = Y(p.y), col = trailColour(i, now); ctx.fillStyle = col; ctx.strokeStyle = col;
+    if (fx === "sparkle") { const r = 6 + 2.5 * Math.sin(now / 150 + i), a = now / 400 + i; ctx.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * 0.35 : r; ctx.lineTo(x + rr * Math.cos(a + (k * Math.PI) / 4), y + rr * Math.sin(a + (k * Math.PI) / 4)); } ctx.closePath(); ctx.fill(); }
+    else if (fx === "bubbles") { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 4 + ((arr.length - i) % 6), 0, 7); ctx.stroke(); }
+    else if (fx === "fire") { ctx.beginPath(); ctx.arc(x + Math.sin(now / 60 + i) * 1.5, y - Math.abs(Math.sin(now / 80 + i)) * 2, 5 + (i % 3), 0, 7); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); }
+  });
   ctx.globalAlpha = 1;
 }
-function ball(x, y) {
-  const r = faceOK ? 30 : 13;
-  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.closePath();
-  if (faceOK) { ctx.clip(); const s = Math.min(face.naturalWidth, face.naturalHeight); ctx.drawImage(face, (face.naturalWidth - s) / 2, (face.naturalHeight - s) / 2, s, s, x - r, y - r, 2 * r, 2 * r); }
-  else { ctx.fillStyle = css("--amber"); ctx.fill(); }
+// Level 1: every fifth dot (each 0.5 s) gets a ring so time can be read even where dots bunch up
+function markers(arr) {
+  ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2.5;
+  arr.forEach((p, i) => { if (i > 0 && i % 5 === 0 && !p.end) { ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 11, 0, 7); ctx.stroke(); ctx.fillStyle = trailColour(i, 0); ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 7, 0, 7); ctx.fill(); } });
+}
+// Launch characters: the teacher's photo, drawn characters, or a randomly generated creature.
+const CHARACTERS = { teacher: "Teacher", bean: "Coffee bean", comet: "Comet", robot: "Robot", blob: "Blob", atom: "Atom", creature: "Random creature" };
+function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function creatureFrom(seed) {
+  const r = mulberry(seed * 7919 + 3);
+  return { hue: Math.floor(r() * 360), eyes: 1 + Math.floor(r() * 3), top: ["none", "horns", "antenna", "crown", "hat"][Math.floor(r() * 5)], mouth: ["grin", "frown", "o", "teeth"][Math.floor(r() * 4)], spots: r() < 0.5 };
+}
+function eye(x, y, r, now, phase = 0) {
+  const blink = Math.sin(now / 700 + phase) > 0.97;
+  ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.ellipse(x, y, r, blink ? r * 0.15 : r, 0, 0, 7); ctx.fill();
+  if (!blink) { ctx.fillStyle = "#1F2A36"; ctx.beginPath(); ctx.arc(x + r * 0.25, y, r * 0.5, 0, 7); ctx.fill(); }
+}
+function ball(x, y, now = performance.now(), flying = false) {
+  const c = st.style.character, R = 30, spin = flying ? now / 200 : 0;
+  ctx.save(); ctx.translate(x, y);
+  if (c === "teacher" || (c !== "creature" && !CHARACTERS[c])) {
+    if (faceOK) { ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.save(); ctx.clip(); const s = Math.min(face.naturalWidth, face.naturalHeight); ctx.drawImage(face, (face.naturalWidth - s) / 2, (face.naturalHeight - s) / 2, s, s, -R, -R, 2 * R, 2 * R); ctx.restore(); ctx.strokeStyle = css("--amber"); ctx.lineWidth = 4; ctx.stroke(); }
+    else { ctx.fillStyle = css("--amber"); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill(); ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2.5; ctx.stroke(); }
+  } else if (c === "bean") {
+    ctx.rotate(spin); ctx.fillStyle = "#6B3E1E"; ctx.beginPath(); ctx.ellipse(0, 0, R * 0.8, R, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#3B2010"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -R * 0.9); ctx.bezierCurveTo(-10, -8, 10, 8, 0, R * 0.9); ctx.stroke();
+    eye(-10, -6, 6, now); eye(10, -6, 6, now, 1); ctx.strokeStyle = "#1F2A36"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-15, -16); ctx.lineTo(-4, -12); ctx.moveTo(15, -16); ctx.lineTo(4, -12); ctx.stroke();
+  } else if (c === "comet") {
+    const fl = 1 + 0.15 * Math.sin(now / 50);
+    const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, R * fl); gr.addColorStop(0, "#FFF6C8"); gr.addColorStop(0.5, "#F2A33A"); gr.addColorStop(1, "rgba(224,72,31,0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * fl, 0, 7); ctx.fill(); eye(-7, -3, 5, now); eye(8, -3, 5, now, 1);
+  } else if (c === "robot") {
+    ctx.rotate(spin * 0.5); ctx.fillStyle = "#AEB8C2"; ctx.fillRect(-R * 0.8, -R * 0.7, R * 1.6, R * 1.4); ctx.strokeStyle = "#3E4750"; ctx.lineWidth = 3; ctx.strokeRect(-R * 0.8, -R * 0.7, R * 1.6, R * 1.4);
+    ctx.beginPath(); ctx.moveTo(0, -R * 0.7); ctx.lineTo(Math.sin(now / 150) * 6, -R * 1.15); ctx.stroke(); ctx.fillStyle = "#E0478F"; ctx.beginPath(); ctx.arc(Math.sin(now / 150) * 6, -R * 1.15, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = Math.sin(now / 300) > 0 ? "#3CE0C8" : "#1F9A8C"; ctx.fillRect(-14, -10, 10, 8); ctx.fillRect(4, -10, 10, 8);
+    ctx.fillStyle = "#3E4750"; for (let k = 0; k < 4; k++) ctx.fillRect(-12 + k * 7, 8, 4, 6);
+  } else if (c === "blob") {
+    const sq = flying ? 1.2 : 1 + 0.08 * Math.sin(now / 200);
+    ctx.fillStyle = "#4FBF6A"; ctx.beginPath(); ctx.ellipse(0, 0, R * sq, R / sq, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#2E7D43"; ctx.lineWidth = 3; ctx.stroke();
+    eye(-9, -6, 7, now); eye(10, -6, 7, now, 2); ctx.strokeStyle = "#1F2A36"; ctx.beginPath(); ctx.arc(0, 6, 8, 0.2, Math.PI - 0.2); ctx.stroke();
+  } else if (c === "atom") {
+    ctx.fillStyle = "#E07A1F"; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#3C8DDB"; ctx.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3; ctx.beginPath(); ctx.ellipse(0, 0, R, R * 0.35, a, 0, 7); ctx.stroke();
+      const t = now / 250 + k * 2; ctx.fillStyle = "#3C8DDB"; ctx.beginPath(); ctx.arc(R * Math.cos(t) * Math.cos(a) - R * 0.35 * Math.sin(t) * Math.sin(a), R * Math.cos(t) * Math.sin(a) + R * 0.35 * Math.sin(t) * Math.cos(a), 4, 0, 7); ctx.fill(); }
+  } else {
+    const k = creatureFrom(st.style.seed), bob = Math.sin(now / 250) * 2;
+    ctx.translate(0, bob); ctx.fillStyle = `hsl(${k.hue} 65% 55%)`; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.strokeStyle = `hsl(${k.hue} 60% 30%)`; ctx.lineWidth = 3; ctx.stroke();
+    if (k.spots) { ctx.fillStyle = `hsl(${(k.hue + 40) % 360} 60% 40%)`; for (const [sx, sy] of [[-16, 14], [14, 16], [18, -10]]) { ctx.beginPath(); ctx.arc(sx, sy, 4, 0, 7); ctx.fill(); } }
+    const ex = k.eyes === 1 ? [0] : k.eyes === 2 ? [-10, 10] : [-14, 0, 14];
+    ex.forEach((e, i) => eye(e, -6, k.eyes === 1 ? 9 : 6, now, i));
+    ctx.strokeStyle = "#1F2A36"; ctx.lineWidth = 3; ctx.fillStyle = "#1F2A36";
+    if (k.mouth === "grin") { ctx.beginPath(); ctx.arc(0, 6, 10, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    else if (k.mouth === "frown") { ctx.beginPath(); ctx.arc(0, 18, 9, Math.PI + 0.4, -0.4); ctx.stroke(); }
+    else if (k.mouth === "o") { ctx.beginPath(); ctx.arc(0, 12, 5, 0, 7); ctx.fill(); }
+    else { ctx.strokeRect(-9, 8, 18, 7); ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(-3, 15); ctx.moveTo(3, 8); ctx.lineTo(3, 15); ctx.stroke(); }
+    ctx.fillStyle = `hsl(${(k.hue + 180) % 360} 60% 45%)`; ctx.strokeStyle = ctx.fillStyle;
+    if (k.top === "horns") { for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sgn * 12, -R + 6); ctx.lineTo(sgn * 20, -R - 12); ctx.lineTo(sgn * 4, -R + 2); ctx.fill(); } }
+    if (k.top === "antenna") { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -R); ctx.lineTo(0, -R - 14); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -R - 16, 4, 0, 7); ctx.fill(); }
+    if (k.top === "crown") { ctx.fillStyle = "#E8B523"; ctx.beginPath(); ctx.moveTo(-14, -R + 4); ctx.lineTo(-14, -R - 10); ctx.lineTo(-7, -R - 3); ctx.lineTo(0, -R - 12); ctx.lineTo(7, -R - 3); ctx.lineTo(14, -R - 10); ctx.lineTo(14, -R + 4); ctx.fill(); }
+    if (k.top === "hat") { ctx.fillStyle = "#1F2A36"; ctx.fillRect(-18, -R + 2, 36, 5); ctx.fillRect(-11, -R - 16, 22, 19); }
+  }
   ctx.restore();
-  ctx.strokeStyle = faceOK ? css("--amber") : css("--ink"); ctx.lineWidth = faceOK ? 4 : 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
 }
 function slingshot() {
   const x = X(0); ctx.fillStyle = matchMedia("(prefers-color-scheme: dark)").matches ? "#18242D" : "#9EABB5";
@@ -622,7 +864,7 @@ function bands(p) {
 }
 function readout(a) {
   const txt = a ? `v = ${a.v.toFixed(1)} m s⁻¹   θ = ${a.th.toFixed(1)}°` : "Pull back (to the left) to aim";
-  ctx.font = "bold 26px Atkinson Hyperlegible, sans-serif"; ctx.textAlign = "left";
+  ctx.font = "bold 26px 'Atkinson Hyperlegible', Literata, Georgia, sans-serif"; ctx.textAlign = "left";
   const w = ctx.measureText(txt).width;
   ctx.fillStyle = css("--surface"); ctx.globalAlpha = 0.92; ctx.fillRect(X(0) + 60, 30, w + 28, 46); ctx.globalAlpha = 1;
   ctx.fillStyle = css("--ink"); ctx.fillText(txt, X(0) + 74, 62);
@@ -668,12 +910,19 @@ function loop(now) {
   draw(now); requestAnimationFrame(loop);
 }
 
-window.__launchLab = { st, LEVELS, makeQuestion, launch, aimFromPull };
+window.__launchLab = { st, LEVELS, makeQuestion, launch, aimFromPull, startFreedom, startUnlimited, generate };
+$("#m-learn").addEventListener("click", () => { const next = LEVELS.findIndex((_, i) => !st.stars[i]); loadLevel(next === -1 ? 0 : next); });
+$("#m-unlimited").addEventListener("click", startUnlimited);
+$("#m-freedom").addEventListener("click", () => startFreedom(Math.max(1, st.free.best + 1)));
+$("#m-custom").addEventListener("click", () => { const c = $("#custom"); c.hidden = !c.hidden; $("#m-custom").setAttribute("aria-pressed", String(!c.hidden)); if (!c.hidden) customPanel(); });
 (async () => {
   let start = 0;
   try {
     const p = await api("GET");
-    st.stars = ((p.launchLab && p.launchLab.stars) || []).slice(0, LEVELS.length);
+    const lab = p.launchLab || {};
+    st.stars = (lab.stars || []).slice(0, LEVELS.length);
+    st.free.best = lab.freedomBest || 0; st.unl.smashed = lab.smashed || 0;
+    if (lab.style) Object.assign(st.style, lab.style);
     const next = LEVELS.findIndex((_, i) => !st.stars[i]);
     start = next === -1 ? 0 : next; // carry on from the first level not yet cleared
   } catch (e) { /* carry on from level 1 */ }

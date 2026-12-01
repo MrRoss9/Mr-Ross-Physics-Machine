@@ -52,6 +52,14 @@ export default async (req) => {
       await codes.setJSON(old, { ...rec, status: "revoked", revoked: new Date().toISOString(), replacedBy: code });
       return json({ code });
     }
+    case "preview": {
+      const code = normalizeCode(b.code || "");
+      const rec = code && await codes.get(code, { type: "json" });
+      if (!rec) return json({ error: "Code not found." }, 404);
+      rec.preview = !!b.on;
+      await codes.setJSON(code, rec);
+      return json({ ok: true, preview: rec.preview });
+    }
     case "delete": {
       const code = normalizeCode(b.code || "");
       if (!code) return json({ error: "Code not found." }, 404);
