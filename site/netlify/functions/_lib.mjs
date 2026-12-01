@@ -75,5 +75,7 @@ export function summarise(progress) {
   const skills = (progress && progress.skills) || {};
   let attempted = 0, correct = 0;
   for (const s of Object.values(skills)) { attempted += s.attempted || 0; correct += s.correct || 0; }
-  return { attempted, correct, updated: (progress && progress.updated) || null, skills };
+  const lab = (progress && progress.launchLab) || {};
+  const game = { levels: (lab.stars || []).filter(Boolean).length, stars: (lab.stars || []).reduce((a, b) => a + (b || 0), 0) };
+  return { attempted, correct, updated: (progress && progress.updated) || null, skills, game };
 }
