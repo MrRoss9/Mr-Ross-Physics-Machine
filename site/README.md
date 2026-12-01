@@ -26,4 +26,10 @@ Netlify Drop (drag and drop) won't work: the functions have to be built.
 - End of year: "Delete" removes a code and all its saved work.
 
 ## Adding a unit
-Copy `public/content/s1-scientific-skills.js` as a pattern: export `UNIT` (its `intentions`, and lessons with `li`, `solo`, `sc`, `learned`, notes, worked example and the skills each lesson practises) and `GENERATORS` (functions that return a fresh question with its answer, traps for common errors and a worked solution; every question states its own givens). Register it in `COURSES` at the top of `public/app.js`. The lesson page shows the intentions, SOLO level and success criteria at the top and the "What you just learned" summary on completion (10 right first time in a row).
+- Copy `public/content/s1-linear-motion.js` as the pattern. A unit exports `UNIT` (`id`, `course`, `number` (the topic number shown on its tab), `title`, `blurb`, `intentions`, and `lessons`) and `GENERATORS` (functions returning a fresh question with its answer, `sf`, traps for common errors and a worked solution).
+- Each lesson sets `li` (indexes into `intentions`), `solo` ("U", "M", "R" or "E"), `sc` (success criteria), `notes`, `example`, `skills` (which generators it practises) and `learned` (the "What you just learned" summary).
+- `public/content/kit.js` has the formatting helpers (`i`, `sub`, `u`, `frac`, `num`, `sci`, `p10`) and `retry`, which regenerates any question whose answer can't be written unambiguously to its significant figures.
+- `public/content/diagrams.js` draws theme-aware SVG diagrams (number lines, motion graphs with tangents and shaded areas, strobe images, force diagrams, third-law pairs, stopping distances, atoms, charges on a line, circuits, I–V curves, wires). Wrap each in `fig(svg, caption)`. Use them in notes and inside questions; aim for at least one diagram per lesson, more where a picture explains the idea better than words.
+- Questions state their own givens. The lesson page adds "Give your answer to n significant figures" or "in scientific notation" automatically when the checker requires it.
+- Register the unit in `COURSES` at the top of `public/app.js` (it gets its own tab on the front page), and remove its title from that course's `later` list.
+- Before committing, check every generator accepts its own correct answer (the pattern is in the test notes in CLAUDE.md).

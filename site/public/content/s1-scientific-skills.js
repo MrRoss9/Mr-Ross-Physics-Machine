@@ -293,7 +293,7 @@ export const SKILL_NAMES = { prefix: "Prefixes", compound: "Compound units", sci
 const prefixTable = `<table class="data"><caption>Prefixes on your formula sheet</caption><thead><tr><th>Prefix</th><th>Symbol</th><th>Multiply by</th></tr></thead><tbody>${Object.entries(PREFIX).map(([s, e]) => `<tr><td>${PNAME[s]}</td><td>${s}</td><td>${p10(e)}</td></tr>`).join("")}</tbody></table>`;
 
 export const UNIT = {
-  id: "s1-skills", course: "S1", title: "Scientific skills",
+  id: "s1-skills", course: "S1", number: 0, title: "Scientific skills",
   blurb: "The maths toolkit every Stage 1 Physics topic uses: units, prefixes, powers of ten, significant figures and rearranging formulas.",
   // Unit learning intentions. Each lesson names the ones it works on (li), its SOLO level, its success criteria (sc)
   // and a "What you just learned" summary (learned) shown when the lesson is completed.
