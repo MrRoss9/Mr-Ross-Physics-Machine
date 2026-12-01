@@ -46,7 +46,16 @@ function saveProgress() {
   progress.updated = new Date().toISOString();
   store(localKey(), progress);
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => api("/api/progress", { method: "PUT", body: JSON.stringify(progress) }).catch(() => {}), 1500);
+  saveTimer = setTimeout(() => pushProgress().catch(() => {}), 1500);
+}
+// A save replaces the whole record on the server. Launch Lab saves its stars (launchLab) to the same
+// record and this page never changes them, so take the server's copy first: a stale copy here (a page
+// restored by the Back button, or another tab) must not overwrite stars earned since this page loaded.
+// If the server can't be reached, nothing is sent; the local copy keeps the work and the next save retries.
+async function pushProgress() {
+  const remote = await api("/api/progress");
+  if (remote && remote.launchLab) { progress.launchLab = remote.launchLab; store(localKey(), progress); }
+  await api("/api/progress", { method: "PUT", body: JSON.stringify(progress) });
 }
 
 // ---------- sign in / out ----------
@@ -105,6 +114,9 @@ async function start() {
   route();
 }
 window.addEventListener("hashchange", () => session && route());
+// Coming back with the Back button can restore this page from memory without reloading it.
+// Reload progress so the home page shows stars earned in Launch Lab in the meantime.
+window.addEventListener("pageshow", (e) => { if (e.persisted && session) start(); });
 
 function route() {
   const m = location.hash.match(/^#\/lesson\/([\w-]+)\/([\w-]+)/);
