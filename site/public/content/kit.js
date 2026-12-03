@@ -4,7 +4,7 @@ import { rnd, roundSF, sigFigs, fmt } from "../engine.js";
 export { rnd, roundSF, sigFigs, fmt };
 
 const SUPM = (n) => (n < 0 ? "−" + -n : String(n));
-export const u = (s) => s.replace(/\^(-?\d+)/g, (_, n) => `<sup>${SUPM(Number(n))}</sup>`); // "m s^-1" -> m s<sup>−1</sup>
+export const u = (s) => s.replace(/\^(-?\d+)/g, (_, n) => `<sup>${SUPM(Number(n))}</sup>`).replace(/ /g, "\u00a0"); // units never break across lines // "m s^-1" -> m s<sup>−1</sup>
 export const i = (s) => `<i>${s}</i>`;
 export const sub = (a, b) => `<i>${a}</i><sub>${b}</sub>`;
 export const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
@@ -21,3 +21,11 @@ export const show = (x, n = 3) => num(x, n);
 // Keep generating until the answer can be written unambiguously.
 // A maker may return null to reject a draw (for example, a braking car that would end up going backwards).
 export function retry(make) { for (let k = 0; k < 500; k++) { const q = make(); if (q && (!q.sf || q.kind === "integer" || q.sci === "require" || nice(q.answer, q.sf))) return q; } throw new Error("question generator failed"); }
+
+// Stage 2 notation: a vector symbol carries an arrow (drawn with CSS so it works in every font); magnitudes don't.
+export const vec = (s, subs = "") => `<span class="vec"><i>${s}</i></span>${subs ? `<sub>${subs}</sub>` : ""}`;
+// Multiple-choice question. options[0] is the correct one; they are shuffled. why[k] explains why option k is wrong.
+export function mc({ skill, html, options, why = [], solution }) {
+  const order = options.map((_, k) => k).sort(() => Math.random() - 0.5);
+  return { skill, kind: "mc", html, options: order.map((k) => options[k]), why: order.map((k) => why[k] || ""), answer: order.indexOf(0), solution };
+}

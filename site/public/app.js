@@ -2,11 +2,12 @@ import { check } from "./engine.js";
 import * as S1Skills from "./content/s1-scientific-skills.js";
 import * as S1Motion from "./content/s1-linear-motion.js";
 import * as S1Circuits from "./content/s1-electric-circuits.js";
+import * as S2Projectile from "./content/s2-projectile-motion.js";
 
 // Course registry. Add units here as they are built; "later" lists topics still to come (shown greyed out).
 const COURSES = {
   S1: { name: "Stage 1 Physics", units: [S1Skills, S1Motion, S1Circuits], later: ["Heat and energy", "Momentum", "Waves", "Nuclear models and radioactivity"] },
-  S2: { name: "Stage 2 Physics", units: [], later: ["Motion and relativity", "Electricity and magnetism", "Light and atoms"] },
+  S2: { name: "Stage 2 Physics", units: [S2Projectile], later: ["1.2 Forces and momentum", "1.3 Circular motion and gravitation", "1.4 Relativity", "Topic 2: Electricity and magnetism", "Topic 3: Light and atoms"] },
 };
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -141,7 +142,7 @@ function lessonStat(unit, lesson) {
   if (lp.attempted) return `<span class="stat">Best run ${lp.best || 0} of ${STREAK_GOAL}</span>`;
   return `<span class="stat">Not started</span>`;
 }
-const topicLabel = (unit) => `Topic ${unit.UNIT.number}`;
+const topicLabel = (unit) => `${String(unit.UNIT.number).includes(".") ? "Subtopic" : "Topic"} ${unit.UNIT.number}`;
 const unitDone = (unit) => unit.UNIT.lessons.filter((l) => isDone(unit, l)).length;
 const bar = (done, total) => `<div class="pbar" role="img" aria-label="${done} of ${total} complete"><span style="width:${total ? Math.round((100 * done) / total) : 0}%"></span></div>`;
 
@@ -278,16 +279,17 @@ function newQuestion(lesson, lp) {
   const box = $("#qbox");
   box.innerHTML = `
     <p class="q">${q.html}</p>
-    <form class="answer-row" id="ansform" novalidate>
+    ${q.kind === "mc" ? `<form id="ansform" novalidate><div class="mc" role="radiogroup">${q.options.map((o, k) => `<label><input type="radio" name="mc" value="${k}"> <span>${o}</span></label>`).join("")}</div><button class="btn" type="submit">Check</button></form>`
+    : `<form class="answer-row" id="ansform" novalidate>
       <input class="field" id="ans" inputmode="${q.kind === "integer" ? "numeric" : "text"}" autocomplete="off" aria-label="Your answer">
       <span class="unit">${q.unit || ""}</span>
       <button class="btn" type="submit">Check</button>
     </form>
-    ${q.kind === "integer" ? "" : `<p class="hint">Type powers of ten like 6.5e-7 or 6.5 × 10^-7.</p>`}
+    ${q.kind === "integer" ? "" : `<p class="hint">Type powers of ten like 6.5e-7 or 6.5 × 10^-7.</p>`}`}
     <div id="fb"></div>
     <div class="tools"><button class="btn quiet" id="showsol" type="button">Show worked solution</button><button class="btn quiet" id="next" type="button">Next question</button></div>
     <div class="sol" id="sol" hidden><ol>${q.solution.map((s) => `<li>${s}</li>`).join("")}</ol></div>`;
-  $("#ans").focus();
+  if ($("#ans")) $("#ans").focus();
 
   const skillStats = (progress.skills[skill] ||= { attempted: 0, correct: 0 });
   let finished = false;
@@ -307,15 +309,21 @@ function newQuestion(lesson, lp) {
   $("#ansform").addEventListener("submit", (e) => {
     e.preventDefault();
     if (finished) return newQuestion(lesson, lp);
-    const r = check(q, $("#ans").value);
+    let r;
+    if (q.kind === "mc") {
+      const pick = document.querySelector('#ansform input[name="mc"]:checked');
+      if (!pick) { $("#fb").innerHTML = `<div class="fb invalid">Choose an answer.</div>`; return; }
+      const k = Number(pick.value);
+      r = k === q.answer ? { status: "correct", msg: "Correct." } : { status: "trap", msg: (q.why && q.why[k]) || "Not quite. Think about it again, or open the worked solution." };
+    } else r = check(q, $("#ans").value);
     if (r.status === "invalid") { $("#fb").innerHTML = `<div class="fb invalid">${esc(r.msg)}</div>`; return; }
     tries++;
     record(tries === 1, r.status === "correct");
-    $("#fb").innerHTML = `<div class="fb ${r.status}">${esc(r.msg)}${r.status !== "correct" && tries >= 2 ? " Open the worked solution if you're stuck." : ""}</div>`;
+    $("#fb").innerHTML = `<div class="fb ${r.status}">${r.msg}${r.status !== "correct" && tries >= 2 ? " Open the worked solution if you're stuck." : ""}</div>`;
     if (r.status === "correct") {
       finished = true;
       $("#sol").hidden = false;
-      $("#ansform button").textContent = "Next question";
+      $("#ansform button[type=submit]").textContent = "Next question";
     }
   });
   $("#showsol").addEventListener("click", () => {
