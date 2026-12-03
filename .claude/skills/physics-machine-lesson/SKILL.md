@@ -23,6 +23,8 @@ Rules:
 - Sign conventions as in CLAUDE.md: state the convention in the first line of every solution; give directions in words.
 - Check every calculation in the slides, worksheet and answers with code before building.
 
+Every lesson, on the website or in slides and worksheets, follows the learning structure in CLAUDE.md: learning intention(s), SOLO level, success criteria, the learning, and a "What you just learned" summary. Every question states its own givens.
+
 ## 3. Implicit-content check (required)
 Go through every slide, note and question and ask: "Is there anything that's implied but not explicitly stated in this content?" Make it explicit:
 - Why each step of a method works, not only what the step is.
