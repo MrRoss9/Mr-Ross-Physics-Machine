@@ -5,7 +5,9 @@ import { rnd, roundSF, u, i, sub, frac, num, sci, p10, val, show, retry, nice } 
 import { fig, atom, rubbing, chargesLine, circuit, ivCurves, wire, graph } from "./diagrams.js";
 
 const pick = rnd.pick, S = (x) => show(x, 3), e = 1.6e-19, k = 8.99e9;
-const KTXT = `${i("k")} = 8.99 × ${p10(9)} N m${u("^2")} C${u("^-2")}`, ETXT = `the size of the charge on one electron is 1.60 × ${p10(-19)} C`;
+// Electron charge as on the Stage 1 formula sheet: qₑ = −1.60 × 10⁻¹⁹ C. Calculations of numbers of electrons use its size.
+const QE = sub("q", "e");
+const KTXT = `${i("k")} = 8.99 × ${p10(9)} N m${u("^2")} C${u("^-2")}`, ETXT = `the charge on one electron is ${QE} = −1.60 × ${p10(-19)} C, so its size is 1.60 × ${p10(-19)} C`;
 const big = (x) => Math.abs(x) >= 1e5 || Math.abs(x) < 1e-3; // answers best written in scientific notation
 
 // ---------- generators ----------
@@ -14,13 +16,13 @@ function chargeQ() {
     if (Math.random() < 0.5) {
       const [pf, ex] = pick([["n", -9], ["μ", -6]]), m = val(1, 9.99), q = m * 10 ** ex, n = q / e;
       return { skill: "charge", html: `A balloon gains a charge of −${S(m)} ${pf}C by rubbing. How many extra electrons has it gained? (${ETXT}.) Give your answer in scientific notation.`, unit: "electrons", answer: n, sf: 3, sci: "require",
-        traps: [{ value: m / e, msg: `Convert ${pf}C to coulombs first: ${pf} means × 10${ex === -9 ? "⁻⁹" : "⁻⁶"}.` }, { value: q * e, msg: "Divide the total charge by the charge on one electron: n = q ⁄ e." }],
-        solution: [`${i("q")} = ${S(m)} × ${p10(ex)} C`, `${i("n")} = ${frac(i("q"), i("e"))} = ${frac(`${S(m)} × ${p10(ex)}`, `1.60 × ${p10(-19)}`)} = ${sci(n)} electrons`] };
+        traps: [{ value: m / e, msg: `Convert ${pf}C to coulombs first: ${pf} means × 10${ex === -9 ? "⁻⁹" : "⁻⁶"}.` }, { value: q * e, msg: "Divide the total charge by the size of the charge on one electron: n = q ⁄ qₑ, using sizes." }],
+        solution: [`Size of the charge: ${i("q")} = ${S(m)} × ${p10(ex)} C`, `Number of electrons: ${i("n")} = ${frac(i("q"), QE)} (sizes) = ${frac(`${S(m)} × ${p10(ex)}`, `1.60 × ${p10(-19)}`)} = ${sci(n)} electrons`] };
     }
     const nm = val(1, 9.99), ex = pick([10, 11, 12, 13]), n = nm * 10 ** ex, q = n * e;
     return { skill: "charge", html: `A plastic rod loses ${S(nm)} × ${p10(ex)} electrons. What is the size of its charge, in coulombs? (${ETXT}.) Give your answer in scientific notation.`, unit: "C", answer: q, sf: 3, sci: "require",
-      traps: [{ value: n / e, msg: "Multiply the number of electrons by the charge on each: q = ne." }],
-      solution: [`${i("q")} = ${i("ne")} = ${S(nm)} × ${p10(ex)} × 1.60 × ${p10(-19)}`, `${i("q")} = ${sci(q)} C (positive, because it lost electrons)`] };
+      traps: [{ value: n / e, msg: "Multiply the number of electrons by the size of the charge on each: q = n × qₑ, using sizes." }],
+      solution: [`Size of the charge: ${i("q")} = ${i("n")} × ${QE} (sizes) = ${S(nm)} × ${p10(ex)} × 1.60 × ${p10(-19)}`, `${i("q")} = ${sci(q)} C (positive, because it lost electrons)`] };
   });
 }
 function coulombQ() {
@@ -117,7 +119,9 @@ function rhoQ() {
       traps: [{ value: (m[1] * L) / (Math.PI * d * d / 4), msg: "Convert the diameter from mm to m (× 10⁻³) before finding the area." }, { value: (m[1] * L) / (Math.PI * (d / 1000) ** 2), msg: "Area = πd² ⁄ 4 (or πr² with r = d ⁄ 2). You used πd²." }, { value: (m[1] * A) / L, msg: "R = ρL ⁄ A: length on top, area on the bottom." }],
       solution: [`${i("d")} = ${S(d)} × ${p10(-3)} m, so ${i("A")} = ${frac(`π(${S(d)} × ${p10(-3)})<sup>2</sup>`, "4")} = ${sci(A)} m${u("^2")}`, `${i("R")} = ${frac(`${sci(m[1])} × ${S(L)}`, sci(A))} = ${big(R) ? sci(R) : S(R)} Ω`] };
     const Rt = roundSF(R, 3);
-    return { skill: "rho", html: `A heating element needs a resistance of ${S(Rt)} Ω. What length of ${rhoTxt(m)} wire with a diameter of ${S(d)} mm is needed? ${giv}`, unit: "m", answer: (Rt * A) / m[1], sf: 3,
+    // Copper is used for connecting wires, not heating elements (the lesson explains why), so the context depends on the material.
+    const job = m[0] === "copper" ? `A connecting wire must have a resistance of ${S(Rt)} Ω.` : `A heating element needs a resistance of ${S(Rt)} Ω.`;
+    return { skill: "rho", html: `${job} What length of ${rhoTxt(m)} wire with a diameter of ${S(d)} mm is needed? ${giv}`, unit: "m", answer: (Rt * A) / m[1], sf: 3,
       traps: [{ value: m[1] / (Rt * A), msg: "Rearrange R = ρL ⁄ A for L: L = RA ⁄ ρ." }, { value: (Rt * Math.PI * (d / 1000) ** 2) / m[1], msg: "Area = πd² ⁄ 4. You used πd²." }],
       solution: [`${i("A")} = ${frac(`π(${S(d)} × ${p10(-3)})<sup>2</sup>`, "4")} = ${sci(A)} m${u("^2")}`, `${i("L")} = ${frac(`${i("R")}${i("A")}`, i("ρ"))} = ${frac(`${S(Rt)} × ${sci(A)}`, sci(m[1]))} = ${S((Rt * A) / m[1])} m`] };
   });
@@ -154,8 +158,8 @@ ${fig(atom(), "Protons and neutrons stay in the nucleus; only electrons can move
 <p>An object becomes <b>charged when electrons are transferred</b>, to it or from it. Gaining electrons makes it negative; losing electrons makes it positive. Protons never move between objects, because they're locked in the nucleus. Rubbing two materials together transfers electrons from one to the other.</p>
 ${fig(rubbing(), "Rubbing transfers electrons: the rod becomes negative and the cloth becomes equally positive. Charge is conserved.")}
 <p><b>Conductors</b> (metals) have electrons that are free to move through the material, so charge flows. In <b>insulators</b> (plastic, rubber, glass) electrons are held tightly, so charge stays where it is put. That's why a rubbed plastic rod stays charged, but a metal rod held in your hand doesn't.</p>
-<p>Charge is measured in coulombs (C). Every electron carries the same charge, of size 1.60 × ${p10(-19)} C, so charge comes in whole numbers of electrons: ${i("q")} = ${i("ne")}. One coulomb is about 6.25 × ${p10(18)} electrons.</p>`,
-      example: { q: `A balloon has a charge of −4.80 nC. How many extra electrons does it carry?`, steps: [`${i("q")} = 4.80 × ${p10(-9)} C (size)`, `${i("n")} = ${frac(i("q"), i("e"))} = ${frac(`4.80 × ${p10(-9)}`, `1.60 × ${p10(-19)}`)}`, `${i("n")} = 3.00 × ${p10(10)} extra electrons`] },
+<p>Charge is measured in coulombs (C). Every electron carries the same charge, ${QE} = −1.60 × ${p10(-19)} C (the symbol and value on your formula sheet), so charge comes in whole numbers of electrons. If ${i("n")} is the number of electrons gained or lost, the size of the charge is ${i("q")} = ${i("n")} × 1.60 × ${p10(-19)} C, and gaining electrons makes it negative. One coulomb is about 6.25 × ${p10(18)} electrons.</p>`,
+      example: { q: `A balloon has a charge of −4.80 nC. How many extra electrons does it carry?`, steps: [`${i("q")} = 4.80 × ${p10(-9)} C (size)`, `${i("n")} = ${frac(i("q"), QE)} (sizes) = ${frac(`4.80 × ${p10(-9)}`, `1.60 × ${p10(-19)}`)}`, `${i("n")} = 3.00 × ${p10(10)} extra electrons`] },
       learned: `Charging is always <b>electrons moving</b>: gain them and you're negative, lose them and you're positive, and the total charge never changes. Conductors let electrons move freely; insulators don't, which is why they hold a charge.` },
     { id: "coulomb", title: "Coulomb’s law", li: [1], solo: "M", skills: ["coulomb", "ratio"],
       sc: ["I can describe the forces between like and unlike charges.", "I can calculate the force between two point charges with Coulomb’s law.", "I can predict how the force changes when the charges or the distance change."],

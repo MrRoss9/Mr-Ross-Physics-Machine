@@ -123,7 +123,9 @@ export function circuit({ conventional = true, electron = false, meters = true, 
     b += `<polyline points="200,80 200,22 320,22 320,80" fill="none" stroke="${INK}" stroke-width="2"/><circle cx="260" cy="22" r="18" fill="var(--surface)" stroke="${INK}" stroke-width="2.5"/>` + T(260, 28, "V", { size: 16, bold: true }) + T(330, 26, "voltmeter (in parallel)", { size: 12, fill: MUTED, anchor: "start" });
   }
   if (conventional) b += A(150, 112, 210, 112, "amber") + T(180, 130, "conventional current", { size: 12, fill: AMBER });
-  if (electron) b += A(380, 200, 320, 200, "teal") + T(350, 218, "electron flow", { size: 12, fill: TEAL });
+  // Conventional current leaves the + plate (top) and goes clockwise, so it runs right to left along the bottom wire;
+  // electrons flow the opposite way, so their arrow on the bottom wire points left to right.
+  if (electron) b += A(320, 200, 380, 200, "teal") + T(350, 218, "electron flow", { size: 12, fill: TEAL });
   return svg(W, H, b, "Series circuit with a cell, a resistor, an ammeter in series and a voltmeter in parallel");
 }
 // Current against potential difference for an ohmic resistor, a filament lamp and a diode.

@@ -56,10 +56,11 @@ function accelQ() {
     if (k === "a") return { skill: "accel", html: `${ctx} from ${S(u0)} ${MS} to ${S(v)} ${MS} in ${S(t)} s. Calculate its acceleration using ${i("a")} = ${frac(`Δ${i("v")}`, `Δ${i("t")}`)}. Take the direction of motion as positive, so a slowing car has a negative acceleration.`, unit: MS2, answer: (v - u0) / t, sf: 3,
       traps: [{ value: (u0 - v) / t, msg: "The change in velocity is final minus initial: Δv = v − v₀." }, { value: v / t, msg: "Use the change in velocity (v − v₀), not the final velocity alone." }],
       solution: [`Δ${i("v")} = ${i("v")} − ${v0} = ${S(v)} − ${S(u0)} = ${S(v - u0)} ${MS}`, `${i("a")} = ${frac(S(v - u0), S(t))} = ${S((v - u0) / t)} ${MS2}`] };
-    if (k === "v") return { skill: "accel", html: `${ctx}: it starts at ${S(u0)} ${MS} and accelerates at ${S(a)} ${MS2} for ${S(t)} s. Find its final velocity using ${i("v")} = ${v0} + ${i("at")}.`, unit: MS, answer: u0 + a * t, sf: 3,
+    const dir = "Take the direction of motion as positive, so a slowing car has a negative acceleration.";
+    if (k === "v") return { skill: "accel", html: `${ctx}: it starts at ${S(u0)} ${MS} and accelerates at ${S(a)} ${MS2} for ${S(t)} s. ${dir} Find its final velocity using ${i("v")} = ${v0} + ${i("at")}.`, unit: MS, answer: u0 + a * t, sf: 3,
       traps: [{ value: a * t, msg: "You left out the starting velocity v₀." }],
       solution: [`${i("v")} = ${v0} + ${i("at")} = ${S(u0)} + (${S(a)})(${S(t)})`, `${i("v")} = ${S(u0 + a * t)} ${MS}`] };
-    return { skill: "accel", html: `${ctx} from ${S(u0)} ${MS} to ${S(v)} ${MS}, with an acceleration of ${S(a)} ${MS2}. How long does this take?`, unit: "s", answer: (v - u0) / a, sf: 3,
+    return { skill: "accel", html: `${ctx} from ${S(u0)} ${MS} to ${S(v)} ${MS}, with an acceleration of ${S(a)} ${MS2}. ${dir} How long does this take?`, unit: "s", answer: (v - u0) / a, sf: 3,
       traps: [{ value: v / a, msg: "Use the change in velocity: t = (v − v₀) ⁄ a." }],
       solution: [`${i("t")} = ${frac(`${i("v")} − ${v0}`, i("a"))} = ${frac(`${S(v)} − ${S(u0)}`, S(a))}`, `${i("t")} = ${S((v - u0) / a)} s`] };
   });
@@ -92,10 +93,10 @@ function fallQ() {
       const h = val(5, 60), T = Math.sqrt((2 * h) / g), V = Math.sqrt(2 * g * h);
       if (k === "dropT") return { skill: "fall", html: `A stone is dropped from rest from a bridge ${S(h)} m above a river. ${giv} How long does it take to reach the water?`, unit: "s", answer: T, sf: 3,
         traps: [{ value: Math.sqrt(h / g), msg: "You dropped the ½: s = ½at² so t = √(2s ⁄ a)." }, { value: (2 * h) / g, msg: "That's t². Take the square root." }],
-        solution: [`Up positive: ${v0} = 0, ${i("a")} = −9.80 ${MS2}, ${i("s")} = −${S(h)} m`, `${i("s")} = ½${i("at")}<sup>2</sup>, so ${i("t")} = √(${frac(`2 × ${S(h)}`, "9.80")}) = ${S(T)} s`] };
+        solution: [`Up positive: ${v0} = 0, ${i("a")} = −9.80 ${MS2}, ${i("s")} = −${S(h)} m`, `${i("s")} = ½${i("at")}<sup>2</sup>, so ${i("t")} = √(${frac(`2${i("s")}`, i("a"))}) = √(${frac(`2(−${S(h)})`, "−9.80")}) = ${S(T)} s (the two negatives cancel)`] };
       return { skill: "fall", html: `A stone is dropped from rest from a bridge ${S(h)} m above a river. ${giv} How fast is it moving just before it hits the water?`, unit: MS, answer: V, sf: 3,
         traps: [{ value: 2 * g * h, msg: "That's v². Take the square root." }],
-        solution: [`Up positive: ${v0} = 0, ${i("a")} = −9.80 ${MS2}, ${i("s")} = −${S(h)} m`, `${i("v")}<sup>2</sup> = 0 + 2(−9.80)(−${S(h)}), so ${i("v")} = ${S(V)} ${MS} (downwards)`] };
+        solution: [`Up positive: ${v0} = 0, ${i("a")} = −9.80 ${MS2}, ${i("s")} = −${S(h)} m`, `${i("v")}<sup>2</sup> = 0 + 2(−9.80)(−${S(h)}), so ${i("v")} = −√(${S(2 * g * h)}) = −${S(V)} ${MS}: the negative root, because it is moving down`, `Answer: it is moving at ${S(V)} ${MS} (downwards)`] };
     }
     const U = val(5, 25), H = (U * U) / (2 * g), Tt = U / g;
     if (k === "upH") return { skill: "fall", html: `A ball is thrown vertically upwards at ${S(U)} ${MS}. ${giv} What is its maximum height above the launch point?`, unit: "m", answer: H, sf: 3,
