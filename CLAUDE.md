@@ -29,7 +29,7 @@ Questions carry their own givens: every value, constant and assumption a student
 On the website a unit file exports `UNIT.intentions`, and each lesson sets `li` (indexes into the intentions), `solo` ("U", "M", "R" or "E"), `sc` (success criteria) and `learned` (the summary). `site/public/app.js` displays them automatically. See `site/public/content/s1-scientific-skills.js` for the pattern.
 
 ## Website content so far
-- Stage 1: Topic 0 Scientific skills, Topic 1 Linear motion and forces, Topic 2 Electric circuits (charge, Coulomb’s law, current, potential difference, resistance, resistivity; circuit analysis and power are not taught in this course). Still to come: Heat and energy, Momentum, Waves, Nuclear models and radioactivity.
+- Stage 1: Topic 0 Scientific skills, Topic 1 Linear motion and forces, Topic 2 Electric circuits (charge, Coulomb’s law, potential difference, current, resistance, resistivity, in Angus's teaching order; circuit analysis and power are not taught in this course). Still to come: Heat and energy, Momentum, Waves, Nuclear models and radioactivity.
 - Stage 2: Launch Lab game only; Topic 1 lessons to be built from the L01–L04 classroom resources onwards.
 - Front page: one tab per topic plus Games, with progress bars and lesson cards.
 - Testing a unit: generate a few thousand questions per generator in Node and check each with `check()` from `site/public/engine.js` using its own answer formatted to its `sf` (scientific notation where `sci` is "require"); then complete a lesson in a browser.

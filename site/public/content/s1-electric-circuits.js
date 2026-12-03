@@ -1,4 +1,5 @@
-// Stage 1 Physics, Topic 2: Electric circuits (charge, Coulomb's law, current, potential difference, resistance).
+// Stage 1 Physics, Topic 2: Electric circuits (charge, Coulomb's law, potential difference, current, resistance).
+// Lesson order follows Angus's teaching order: potential difference before current.
 // Formula sheet: I = q/t, R = V/I. Taught but not on the sheet: F = kq₁q₂/r² (k = 8.99 × 10⁹ N m² C⁻²), resistivity ρ = RA/L
 // (used as R = ρL/A too), W = qV. Electron charge qₑ = −1.60 × 10⁻¹⁹ C. Circuit analysis and power are not part of this course's Topic 2.
 import { rnd, roundSF, u, i, sub, frac, num, sci, p10, val, show, retry, nice } from "./kit.js";
@@ -189,26 +190,26 @@ ${fig(chargesLine([{ x: 0, q: "+4.00 μC", sign: 1 }, { x: 10, q: "+2.00 μC", s
 <p>The forces on the outer charges are found the same way, but each outer charge feels forces from both others, at different distances.</p>`,
       example: { q: `For the charges in the diagram, find the net force on q₂.`, steps: [`From q₁ (repel, right): ${frac(`8.99 × ${p10(9)} × 4.00 × ${p10(-6)} × 2.00 × ${p10(-6)}`, "0.100<sup>2</sup>")} = 7.19 N`, `From q₃ (attract, right): ${frac(`8.99 × ${p10(9)} × 3.00 × ${p10(-6)} × 2.00 × ${p10(-6)}`, "0.150<sup>2</sup>")} = 2.40 N`, `Right positive: net force = +7.19 + 2.40 = 9.59 N to the right`] },
       learned: `With more than two charges, <b>treat each pair on its own, then add the forces as vectors</b>. It's the same skill as adding displacements and forces in Topic 1, which shows that vectors work the same way in every part of physics.` },
-    { id: "current", title: "Current and charge flow", li: [2], solo: "M", skills: ["current"],
+    { id: "potential-difference", title: "Potential difference", li: [2], solo: "M", skills: ["pd"],
+      sc: ["I can explain potential difference as the energy transferred per coulomb of charge.", "I can calculate energy, charge or potential difference using 1 V = 1 J C<sup>−1</sup>.", "I can describe how a voltmeter is connected and why."],
+      notes: `
+<p>Energy is needed to separate positive and negative charges, as in a battery. That separation produces a <b>potential difference</b> (voltage) that drives charges around a circuit; the flow of charge is called <b>current</b>, and it's the next lesson. Charges gain energy in the battery and transfer it to components such as lamps and heaters.</p>
+<p><b>Potential difference</b> is the energy transferred per unit charge between two points: 1 volt means 1 joule per coulomb (1 V = 1 J C${u("^-1")}). So the energy transferred is ${i("W")} = ${i("qV")}. This definition isn't printed as an equation on your formula sheet, but it is what the volt means.</p>
+${fig(circuit({ conventional: true, electron: false, meters: true }), "The voltmeter is in parallel, across the component. The ammeter, which measures current (next lesson), is in series, in the loop.")}
+<p>A <b>voltmeter</b> compares the energy of the charges at two points, so it's connected <b>in parallel</b>, across the component, with one lead on each side. A good voltmeter has a very high resistance, so almost no current is diverted through it.</p>
+<p>Measuring the potential difference across a component tells you how much energy each coulomb transfers there. Next lesson you'll measure how much charge flows each second (the current); combining the two gives the component's resistance, in the lesson after that.</p>`,
+      example: { q: `A 9.00 V battery pushes 15.0 C of charge around a circuit. How much energy does it transfer?`, steps: [`Each coulomb transfers 9.00 J`, `${i("W")} = ${i("qV")} = 15.0 × 9.00`, `${i("W")} = 135 J`] },
+      learned: `Potential difference is <b>energy per coulomb</b>: a 9 V battery gives each coulomb 9 J to transfer around the circuit. That's why a voltmeter connects across a component, comparing the energy of the charges at two points. It's the push that makes charge flow, which is the current you'll meet next.` },
+    { id: "current", title: "Current and charge flow", li: [2], solo: "M", skills: ["current", "pd"],
       sc: ["I can explain current as the rate of flow of charge and calculate it with " + i("I") + " = " + frac(i("q"), i("t")) + ".", "I can distinguish electron flow from conventional current.", "I can describe how an ammeter is connected and why."],
       notes: `
-<p><b>Electric current</b> is the rate of flow of charge: ${i("I")} = ${frac(i("q"), i("t"))} (on your formula sheet). It's measured in amperes (A), where 1 A = 1 C of charge passing a point every second.</p>
+<p>Last lesson, a potential difference gave each coulomb energy to transfer. When there's a complete path, that potential difference makes charge flow. <b>Electric current</b> is the rate of flow of charge: ${i("I")} = ${frac(i("q"), i("t"))} (on your formula sheet). It's measured in amperes (A), where 1 A = 1 C of charge passing a point every second.</p>
 ${fig(circuit({ conventional: true, electron: true, meters: false }), "Electrons flow out of the negative terminal; conventional current is drawn from positive to negative.")}
 <p>In metal wires the moving charges are electrons, which flow from the <b>negative</b> terminal around to the positive one. Historically, current was defined before electrons were discovered, as flowing from <b>positive to negative</b>; this is <b>conventional current</b>, and it's still used on circuit diagrams. Both describe the same current.</p>
 <p>A current needs a <b>complete circuit</b>. Charge isn't used up: the same current flows through every point of a single loop, because charge is conserved.</p>
-<p>An <b>ammeter</b> measures current at a point. It's connected <b>in series</b>, in the loop, so the current being measured flows through it. A good ammeter has almost no resistance, so it doesn't change the current it's measuring.</p>`,
+<p>An <b>ammeter</b> measures current at a point. It's connected <b>in series</b>, in the loop, so the current being measured flows through it. A good ammeter has almost no resistance, so it doesn't change the current it's measuring. Compare the voltmeter from last lesson, which goes in parallel because it compares two points.</p>`,
       example: { q: `A current of 0.250 A flows through a lamp for 2.00 minutes. How much charge passes?`, steps: [`${i("t")} = 2.00 × 60 = 120 s`, `${i("q")} = ${i("It")} = 0.250 × 120`, `${i("q")} = 30.0 C`] },
       learned: `Current is <b>how much charge passes per second</b>, and the same current flows all the way around a single loop because charge is conserved. Electrons actually flow from − to +; conventional current is drawn from + to −. Both describe the same flow.` },
-    { id: "potential-difference", title: "Potential difference", li: [2], solo: "M", skills: ["pd", "current"],
-      sc: ["I can explain potential difference as the energy transferred per coulomb of charge.", "I can calculate energy, charge or potential difference using 1 V = 1 J C<sup>−1</sup>.", "I can describe how a voltmeter is connected and why."],
-      notes: `
-<p>Energy is needed to separate positive and negative charges, as in a battery. That separation produces a <b>potential difference</b> (voltage) that drives current around a circuit. Charges gain energy in the battery and transfer it to components such as lamps and heaters.</p>
-<p><b>Potential difference</b> is the energy transferred per unit charge between two points: 1 volt means 1 joule per coulomb (1 V = 1 J C${u("^-1")}). So the energy transferred is ${i("W")} = ${i("qV")}. This definition isn't printed as an equation on your formula sheet, but it is what the volt means.</p>
-${fig(circuit({ conventional: true, electron: false, meters: true }), "The ammeter is in series (current flows through it); the voltmeter is in parallel, across the component.")}
-<p>A <b>voltmeter</b> compares the energy of the charges at two points, so it's connected <b>in parallel</b>, across the component, with one lead on each side. A good voltmeter has a very high resistance, so almost no current is diverted through it.</p>
-<p>Measuring the potential difference across a component tells you how much energy each coulomb transfers there. Combined with the current, it lets you find the component's resistance (next lesson).</p>`,
-      example: { q: `A 9.00 V battery pushes 15.0 C of charge around a circuit. How much energy does it transfer?`, steps: [`Each coulomb transfers 9.00 J`, `${i("W")} = ${i("qV")} = 15.0 × 9.00`, `${i("W")} = 135 J`] },
-      learned: `Potential difference is <b>energy per coulomb</b>: a 9 V battery gives each coulomb 9 J to transfer around the circuit. That's why a voltmeter connects across a component, comparing two points, while an ammeter sits in the loop to count the charge flowing through.` },
     { id: "ohms-law", title: "Resistance and Ohm’s law", li: [3], solo: "M", skills: ["ohm", "iv"],
       sc: ["I can calculate resistance, potential difference or current using " + i("R") + " = " + frac(i("V"), i("I")) + ".", "I can state Ohm’s law and explain what makes a component ohmic.", "I can interpret current–potential difference graphs for ohmic and non-ohmic components."],
       notes: `
