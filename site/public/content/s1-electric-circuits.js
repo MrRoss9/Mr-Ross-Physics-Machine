@@ -1,6 +1,6 @@
 // Stage 1 Physics, Topic 2: Electric circuits (charge, Coulomb's law, current, potential difference, resistance).
-// Formula sheet: I = q/t, R = V/I. Taught but not on the sheet: F = kq₁q₂/r² (k = 8.99 × 10⁹ N m² C⁻²), R = ρL/A, W = qV.
-// Electron charge 1.60 × 10⁻¹⁹ C in size. Circuit analysis and power are not part of this course's Topic 2.
+// Formula sheet: I = q/t, R = V/I. Taught but not on the sheet: F = kq₁q₂/r² (k = 8.99 × 10⁹ N m² C⁻²), resistivity ρ = RA/L
+// (used as R = ρL/A too), W = qV. Electron charge qₑ = −1.60 × 10⁻¹⁹ C. Circuit analysis and power are not part of this course's Topic 2.
 import { rnd, roundSF, u, i, sub, frac, num, sci, p10, val, show, retry, nice } from "./kit.js";
 import { fig, atom, rubbing, chargesLine, circuit, ivCurves, wire, graph } from "./diagrams.js";
 
@@ -40,7 +40,7 @@ function ratioQ() {
   return retry(() => {
     const F = val(2, 90), c = pick([["the distance between them is doubled", 1 / 4], ["the distance between them is tripled", 1 / 9], ["the distance between them is halved", 4], ["one of the charges is doubled", 2], ["both charges are doubled", 4], ["both charges are doubled and the distance is doubled", 1]]);
     return { skill: "ratio", html: `Two point charges exert a force of ${S(F)} N on each other. What is the new force if ${c[0]}, with nothing else changed?`, unit: "N", answer: F * c[1], sf: 3,
-      traps: [{ value: F / 2, msg: "Force depends on 1 ⁄ r²: doubling the distance divides the force by 2² = 4, not 2." }, { value: F * 2, msg: "Check whether the change is to a charge (force ∝ q) or the distance (force ∝ 1 ⁄ r²)." }].filter((t) => Math.abs(t.value - F * c[1]) > 1e-9),
+      traps: [{ value: F / 2, msg: /distance/.test(c[0]) ? "Force depends on 1 ⁄ r²: square the change in distance (doubling it divides the force by 2² = 4, not 2)." : "Force is proportional to each charge: doubling a charge doubles the force, it doesn't halve it." }, { value: F * 2, msg: "Check whether the change is to a charge (force ∝ q) or the distance (force ∝ 1 ⁄ r²)." }].filter((t) => Math.abs(t.value - F * c[1]) > 1e-9),
       solution: [`${i("F")} ∝ ${frac(`${sub("q", "1")}${sub("q", "2")}`, `${i("r")}<sup>2</sup>`)}: force is proportional to each charge and inversely proportional to the distance squared.`, `The force is multiplied by ${c[1] >= 1 ? c[1] : "1 ⁄ " + Math.round(1 / c[1])}.`, `New force = ${S(F * c[1])} N`] };
   });
 }
@@ -88,6 +88,7 @@ function pdQ() {
 function ohmQ() {
   return retry(() => {
     const kk = pick(["R", "R", "V", "I"]), R = val(4, 900), mA = Math.random() < 0.4, I = mA ? val(10, 900) / 1000 : val(0.05, 3), V = roundSF(R * I, 3);
+    if (V > 240 || V < 0.5) return null; // keep potential differences between a small cell and mains
     const Itxt = mA ? `${S(I * 1000)} mA` : `${S(I)} A`;
     if (kk === "R") return { skill: "ohm", html: `A resistor has ${S(V)} V across it and a current of ${Itxt} through it. Using ${i("R")} = ${frac(i("V"), i("I"))}, find its resistance.`, unit: "Ω", answer: V / I, sf: 3,
       traps: [{ value: I / V, msg: "R = V ⁄ I: potential difference on top." }, ...(mA ? [{ value: V / (I * 1000), msg: "Convert mA to A first (÷ 1000)." }] : [])],
@@ -113,7 +114,13 @@ const rhoTxt = (m) => `${m[0]} (resistivity ${sci(m[1], 3)} Ω m)`;
 function rhoQ() {
   return retry(() => {
     const m = pick(MATS), d = m[0] === "copper" ? val(0.2, 1.5) : val(0.2, 0.9), L = val(0.5, 20), A = (Math.PI * (d / 1000) ** 2) / 4, R = (m[1] * L) / A;
-    const kk = pick(["R", "R", "L"]);
+    const kk = pick(["R", "R", "L", "rho"]);
+    if (kk === "rho") { // the handover form: resistivity ρ = RA ⁄ L, identifying the material
+      const Rt = roundSF(R, 3);
+      return { skill: "rho", html: `A ${S(L)} m length of wire with a diameter of ${S(d)} mm has a resistance of ${S(Rt)} Ω. Find the resistivity of its material using ${i("ρ")} = ${frac(`${i("R")}${i("A")}`, i("L"))} (not on the formula sheet), with cross-sectional area ${i("A")} = ${frac(`π${i("d")}<sup>2</sup>`, "4")}. Give your answer in scientific notation.`, unit: "Ω m", answer: (Rt * A) / L, sf: 3, sci: "require",
+        traps: [{ value: (Rt * Math.PI * d * d / 4) / L, msg: "Convert the diameter from mm to m (× 10⁻³) before finding the area." }, { value: (Rt * Math.PI * (d / 1000) ** 2) / L, msg: "Area = πd² ⁄ 4 (or πr² with r = d ⁄ 2). You used πd²." }, { value: (Rt * L) / A, msg: "ρ = RA ⁄ L: area on top, length on the bottom." }],
+        solution: [`${i("d")} = ${S(d)} × ${p10(-3)} m, so ${i("A")} = ${frac(`π(${S(d)} × ${p10(-3)})<sup>2</sup>`, "4")} = ${sci(A)} m${u("^2")}`, `${i("ρ")} = ${frac(`${i("R")}${i("A")}`, i("L"))} = ${frac(`${S(Rt)} × ${sci(A)}`, S(L))} = ${sci((Rt * A) / L)} Ω m`, `That matches ${m[0]} (${sci(m[1], 3)} Ω m).`] };
+    }
     const giv = `Use ${i("R")} = ${frac(`${i("ρ")}${i("L")}`, i("A"))} (not on the formula sheet) and cross-sectional area ${i("A")} = ${frac(`π${i("d")}<sup>2</sup>`, "4")}.`;
     if (kk === "R") return { skill: "rho", html: `A wire made of ${rhoTxt(m)} is ${S(L)} m long with a diameter of ${S(d)} mm. Find its resistance. ${giv}`, unit: "Ω", answer: R, sf: 3, sci: big(R) ? "require" : null,
       traps: [{ value: (m[1] * L) / (Math.PI * d * d / 4), msg: "Convert the diameter from mm to m (× 10⁻³) before finding the area." }, { value: (m[1] * L) / (Math.PI * (d / 1000) ** 2), msg: "Area = πd² ⁄ 4 (or πr² with r = d ⁄ 2). You used πd²." }, { value: (m[1] * A) / L, msg: "R = ρL ⁄ A: length on top, area on the bottom." }],
@@ -131,7 +138,7 @@ function designQ() {
     const R0 = val(2, 60), c = pick([[2, 1, "twice as long, same diameter"], [1, 2, "same length, twice the diameter"], [2, 2, "twice as long and twice the diameter"], [3, 1, "three times as long, same diameter"], [1, 0.5, "same length, half the diameter"], [4, 2, "four times as long and twice the diameter"]]);
     const R = (R0 * c[0]) / (c[1] * c[1]);
     return { skill: "design", html: `A wire has a resistance of ${S(R0)} Ω. A second wire of the same material at the same temperature is ${c[2]}. What is the resistance of the second wire?`, unit: "Ω", answer: R, sf: 3,
-      traps: [{ value: (R0 * c[0]) / c[1], msg: "Area depends on diameter squared: twice the diameter gives four times the area, so a quarter of the resistance." }, { value: (R0 * c[1] * c[1]) / c[0], msg: "Longer wires have more resistance (R ∝ L); thicker wires have less (R ∝ 1 ⁄ A)." }].filter((t) => Math.abs(t.value - R) > 1e-9),
+      traps: [{ value: (R0 * c[0]) / c[1], msg: "Area depends on diameter squared, so square the diameter factor: twice the diameter gives four times the area (a quarter of the resistance); half the diameter gives a quarter of the area (four times the resistance)." }, { value: (R0 * c[1] * c[1]) / c[0], msg: "Longer wires have more resistance (R ∝ L); thicker wires have less (R ∝ 1 ⁄ A)." }].filter((t) => Math.abs(t.value - R) > 1e-9),
       solution: [`${i("R")} = ${frac(`${i("ρ")}${i("L")}`, i("A"))} with ${i("A")} ∝ ${i("d")}<sup>2</sup>, so ${i("R")} ∝ ${frac(i("L"), `${i("d")}<sup>2</sup>`)}`, `Length × ${c[0]}, diameter × ${c[1]} so area × ${c[1] * c[1]}: resistance × ${c[0]} ⁄ ${c[1] * c[1]}`, `${i("R")} = ${S(R0)} × ${c[0]} ⁄ ${c[1] * c[1]} = ${S(R)} Ω`] };
   });
 }
@@ -165,7 +172,7 @@ ${fig(rubbing(), "Rubbing transfers electrons: the rod becomes negative and the 
       sc: ["I can describe the forces between like and unlike charges.", "I can calculate the force between two point charges with Coulomb’s law.", "I can predict how the force changes when the charges or the distance change."],
       notes: `
 <p><b>Like charges repel; unlike charges attract.</b> The forces on the two charges are equal in size and opposite in direction, a Newton's third law pair.</p>
-${fig(chargesLine([{ x: 0, q: "+2.0 μC", sign: 1 }, { x: 10, q: "−3.0 μC", sign: -1 }], [{ on: 0, dir: 1, label: "attraction", col: "red" }, { on: 1, dir: -1, label: "attraction", col: "red" }], "cm"), "Unlike charges attract: each feels a force towards the other, equal in size.")}
+${fig(chargesLine([{ x: 0, q: "+2.00 μC", sign: 1 }, { x: 10, q: "−3.00 μC", sign: -1 }], [{ on: 0, dir: 1, label: "attraction", col: "red" }, { on: 1, dir: -1, label: "attraction", col: "red" }], "cm"), "Unlike charges attract: each feels a force towards the other, equal in size.")}
 <p><b>Coulomb's law</b> gives the size of the force between two point charges: ${coulomb}, where ${i("r")} is the distance between them in metres, the charges are in coulombs and ${KTXT}. This relationship <b>isn't on your formula sheet</b>, so you need to know it.</p>
 <p>The force is proportional to each charge, and <b>inversely proportional to the distance squared</b> (an inverse square law). Double the distance and the force drops to ${frac("1", "2<sup>2</sup>")} = ¼ of its value; halve it and the force becomes four times bigger.</p>
 ${fig(graph({ xlab: "distance r (cm)", ylab: "force F (N)", xmax: 10, ymax: 40, xstep: 1, ystep: 5, series: [{ pts: Array.from({ length: 37 }, (_, j) => { const r = 1 + j * 0.25; return [r, 36 / (r * r)]; }) }], points: [[1, 36, "36 N"], [2, 9, "9 N"], [3, 4, "4 N"]] }), "Inverse square: at twice the distance the force is ¼; at three times the distance it is ⅑.")}
@@ -176,11 +183,11 @@ ${fig(graph({ xlab: "distance r (cm)", ylab: "force F (N)", xmax: 10, ymax: 40, 
       sc: ["I can find the size and direction of each force on one charge separately.", "I can add forces in a line, using a sign convention, to find the net force."],
       notes: `
 <p>When a charge has two neighbours, it feels a force from each, and the <b>net force is their vector sum</b>. In a straight line, that means adding with signs, just like displacements in Topic 1.</p>
-${fig(chargesLine([{ x: 0, q: "+4.0 μC", sign: 1 }, { x: 10, q: "+2.0 μC", sign: 1 }, { x: 25, q: "−3.0 μC", sign: -1 }], [{ on: 1, dir: 1, label: "from q₁: repel", col: "amber", row: 0 }, { on: 1, dir: 1, label: "from q₃: attract", col: "teal", row: 1 }], "cm"), "Both forces on q₂ point right here: q₁ pushes it away, q₃ pulls it towards itself.")}
+${fig(chargesLine([{ x: 0, q: "+4.00 μC", sign: 1 }, { x: 10, q: "+2.00 μC", sign: 1 }, { x: 25, q: "−3.00 μC", sign: -1 }], [{ on: 1, dir: 1, label: "from q₁: repel", col: "amber", row: 0 }, { on: 1, dir: 1, label: "from q₃: attract", col: "teal", row: 1 }], "cm"), "Both forces on q₂ point right here: q₁ pushes it away, q₃ pulls it towards itself.")}
 <p><b>The method:</b> (1) choose a positive direction (usually right); (2) find the size of the force from each neighbour separately with Coulomb's law, using that neighbour's own distance; (3) decide each direction: repel means away from that neighbour, attract means towards it; (4) add with signs; (5) state the answer as a size and a direction.</p>
 <p>The common error is the direction, not the arithmetic. Sketch each force as an arrow on the middle charge before you add anything.</p>
 <p>The forces on the outer charges are found the same way, but each outer charge feels forces from both others, at different distances.</p>`,
-      example: { q: `For the charges in the diagram, find the net force on q₂.`, steps: [`From q₁ (repel, right): ${frac(`8.99 × ${p10(9)} × 4.0 × ${p10(-6)} × 2.0 × ${p10(-6)}`, "0.10<sup>2</sup>")} = 7.19 N`, `From q₃ (attract, right): ${frac(`8.99 × ${p10(9)} × 3.0 × ${p10(-6)} × 2.0 × ${p10(-6)}`, "0.15<sup>2</sup>")} = 2.40 N`, `Right positive: net force = +7.19 + 2.40 = 9.59 N to the right`] },
+      example: { q: `For the charges in the diagram, find the net force on q₂.`, steps: [`From q₁ (repel, right): ${frac(`8.99 × ${p10(9)} × 4.00 × ${p10(-6)} × 2.00 × ${p10(-6)}`, "0.100<sup>2</sup>")} = 7.19 N`, `From q₃ (attract, right): ${frac(`8.99 × ${p10(9)} × 3.00 × ${p10(-6)} × 2.00 × ${p10(-6)}`, "0.150<sup>2</sup>")} = 2.40 N`, `Right positive: net force = +7.19 + 2.40 = 9.59 N to the right`] },
       learned: `With more than two charges, <b>treat each pair on its own, then add the forces as vectors</b>. It's the same skill as adding displacements and forces in Topic 1, which shows that vectors work the same way in every part of physics.` },
     { id: "current", title: "Current and charge flow", li: [2], solo: "M", skills: ["current"],
       sc: ["I can explain current as the rate of flow of charge and calculate it with " + i("I") + " = " + frac(i("q"), i("t")) + ".", "I can distinguish electron flow from conventional current.", "I can describe how an ammeter is connected and why."],
@@ -214,13 +221,13 @@ ${fig(ivCurves(), "Only the resistor is ohmic. The lamp's resistance rises as it
       example: { q: `A resistor has 6.00 V across it and 250 mA through it. Find its resistance.`, steps: [`${i("I")} = 250 mA = 0.250 A`, `${i("R")} = ${frac(i("V"), i("I"))} = ${frac("6.00", "0.250")}`, `${i("R")} = 24.0 Ω`] },
       learned: `Resistance is the <b>ratio V ⁄ I</b> for any component. For an ohmic component that ratio stays constant (a straight-line graph through the origin); for a non-ohmic one, like a hot filament, it changes as conditions change.` },
     { id: "resistivity", title: "What affects resistance", li: [3], solo: "R", skills: ["rho", "design"],
-      sc: ["I can explain how length, cross-sectional area, temperature and material affect resistance.", "I can calculate resistance with " + i("R") + " = " + frac(`${i("ρ")}${i("L")}`, i("A")) + ", finding the area from the diameter."],
+      sc: ["I can explain how length, cross-sectional area, temperature and material affect resistance.", "I can calculate resistance with " + i("R") + " = " + frac(`${i("ρ")}${i("L")}`, i("A")) + ", or resistivity with " + i("ρ") + " = " + frac(`${i("R")}${i("A")}`, i("L")) + ", finding the area from the diameter."],
       notes: `
 <p>The resistance of a wire depends on four things: its <b>length</b>, its <b>cross-sectional area</b>, its <b>temperature</b>, and the <b>material</b> it's made of.</p>
 ${fig(wire(), "A longer wire has more resistance; a thicker wire has less.")}
 <p><b>Length:</b> a longer wire means charges collide with more atoms on the way through, so resistance is proportional to length. <b>Area:</b> a thicker wire gives more paths side by side, so resistance is inversely proportional to cross-sectional area. <b>Temperature:</b> in metals, hotter atoms vibrate more and obstruct electrons more, so resistance increases with temperature (the filament lamp in the last lesson). <b>Material:</b> each material has a <b>resistivity</b> ${i("ρ")} (rho), in Ω m: copper's is tiny, nichrome's is about 65 times bigger.</p>
 ${fig(graph({ xlab: "length L (m)", ylab: "resistance R (Ω)", xmax: 5, ymax: 12, xstep: 1, ystep: 2, series: [{ pts: [[0, 0], [5, 10]], label: "thin wire", col: "amber" }, { pts: [[0, 0], [5, 2.5]], label: "wire twice as thick", col: "teal" }] }), "Resistance is proportional to length. Doubling the diameter gives four times the area, so a quarter of the resistance at every length.")}
-<p>Together: ${i("R")} = ${frac(`${i("ρ")}${i("L")}`, i("A"))}. This is <b>not on your formula sheet</b>. A wire's cross-section is a circle, so ${i("A")} = ${frac(`π${i("d")}<sup>2</sup>`, "4")} from its diameter. Diameters are usually given in millimetres: convert to metres first.</p>
+<p>Together: ${i("R")} = ${frac(`${i("ρ")}${i("L")}`, i("A"))}. Rearranged for the material's property, this is the definition of resistivity: ${i("ρ")} = ${frac(`${i("R")}${i("A")}`, i("L"))}, the resistance of a piece of the material 1 m long with a cross-sectional area of 1 m<sup>2</sup>. Neither form is <b>on your formula sheet</b>: learn one and rearrange it. A wire's cross-section is a circle, so ${i("A")} = ${frac(`π${i("d")}<sup>2</sup>`, "4")} from its diameter. Diameters are usually given in millimetres: convert to metres first.</p>
 <p>Because area depends on diameter squared, <b>doubling the diameter quarters the resistance</b>. That's why heavy-current cables (stoves, car starter motors) are thick, and why heating elements use long, thin wires of high-resistivity metal like nichrome.</p>`,
       example: { q: `Find the resistance of 2.00 m of copper wire (ρ = 1.68 × ${p10(-8)} Ω m) with a diameter of 0.500 mm.`, steps: [`${i("A")} = ${frac(`π(0.500 × ${p10(-3)})<sup>2</sup>`, "4")} = 1.96 × ${p10(-7)} m${u("^2")}`, `${i("R")} = ${frac(`1.68 × ${p10(-8)} × 2.00`, `1.96 × ${p10(-7)}`)}`, `${i("R")} = 0.171 Ω`] },
       learned: `Resistance comes from <b>charges colliding with atoms</b>: more length means more collisions, more area means more room to flow, higher temperature means more vibration, and each material has its own resistivity. ${i("R")} = ${frac(`${i("ρ")}${i("L")}`, i("A"))} puts all of that into one relationship.` },

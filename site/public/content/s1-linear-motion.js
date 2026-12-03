@@ -144,7 +144,8 @@ function stGraphQ() {
 }
 function weightQ() {
   return retry(() => {
-    const k = pick(["W", "m", "moon"]), m = val(0.5, 90);
+    // Realistic masses for each context: a backpack, a box, an astronaut.
+    const k = pick(["W", "m", "moon"]), m = k === "W" ? val(1, 15) : k === "moon" ? val(55, 120) : val(0.5, 90);
     if (k === "W") return { skill: "weight", html: `A student's backpack has a mass of ${S(m)} kg. Using ${i("g")} = 9.80 ${MS2}, what is its weight?`, unit: "N", answer: m * g, sf: 3,
       traps: [{ value: m / g, msg: "Weight = mass × g. You divided." }],
       solution: [`Weight is the gravitational force: ${i("F")} = ${i("mg")} (from ${i("a")} = ${frac(i("F"), i("m"))} with ${i("a")} = ${i("g")})`, `${i("F")} = ${S(m)} × 9.80 = ${S(m * g)} N`] };
@@ -159,10 +160,10 @@ function weightQ() {
 function fmaQ() {
   return retry(() => {
     const k = pick(["a", "F", "net"]), m = val(0.5, 1500);
-    if (k === "a") { const F = val(2, 9000); return { skill: "fma", html: `A net force of ${S(F)} N acts on a ${S(m)} kg object. Using ${i("a")} = ${frac(i("F"), i("m"))}, find its acceleration.`, unit: MS2, answer: F / m, sf: 3,
+    if (k === "a") { const F = val(2, 9000); if (F / m > 20 || F / m < 0.05) return null; /* keep accelerations everyday-sized */ return { skill: "fma", html: `A net force of ${S(F)} N acts on a ${S(m)} kg object. Using ${i("a")} = ${frac(i("F"), i("m"))}, find its acceleration.`, unit: MS2, answer: F / m, sf: 3,
       traps: [{ value: m / F, msg: "Acceleration = force ÷ mass. Your fraction is upside down." }, { value: F * m, msg: "Divide the force by the mass." }],
       solution: [`${i("a")} = ${frac(i("F"), i("m"))} = ${frac(S(F), S(m))} = ${S(F / m)} ${MS2}`] }; }
-    if (k === "F") { const a = val(0.2, 9); return { skill: "fma", html: `What net force is needed to give a ${S(m)} kg object an acceleration of ${S(a)} ${MS2}?`, unit: "N", answer: m * a, sf: 3,
+    if (k === "F") { const a = val(0.2, 9); if (m * a > 15000) return null; return { skill: "fma", html: `What net force is needed to give a ${S(m)} kg object an acceleration of ${S(a)} ${MS2}?`, unit: "N", answer: m * a, sf: 3,
       traps: [{ value: a / m, msg: "Rearrange a = F ⁄ m by multiplying both sides by m: F = ma." }],
       solution: [`${i("F")} = ${i("ma")} = ${S(m)} × ${S(a)} = ${S(m * a)} N`] }; }
     const mc = val(600, 1800), thrust = val(1500, 6000), drag = roundSF(thrust * rnd.sf(0.2, 0.8, 2), 3);
@@ -251,7 +252,7 @@ ${fig(graph({ xlab: "time t (s)", ylab: "position s (m)", xmax: 8, ymax: 16, xst
 ${fig(graph({ xlab: "time t (s)", ylab: "velocity v (m s⁻¹)", xmax: 10, ymax: 12, xstep: 1, ystep: 2, series: [{ pts: [[0, 0], [3, 9], [7, 9], [10, 0]], shade: true }] }), "Velocity–time: gradient = acceleration; shaded area = displacement = ½(3)(9) + (4)(9) + ½(3)(9) = 63 m.")}
 <p><b>Acceleration–time (a–t):</b> for constant acceleration it's a horizontal line, and the area under it is the change in velocity.</p>
 <p>The gradient is always "rise ÷ run" using values read from the axes, with units: metres ÷ seconds gives m s${u("^-1")}.</p>`,
-      example: { q: `A v–t graph rises in a straight line from 0 to 12 ${MS} in 4.0 s, then stays flat for 6.0 s. Find the acceleration and the displacement.`, steps: [`Acceleration = gradient = ${frac("12 − 0", "4.0 − 0")} = 3.0 ${MS2}`, `Displacement = area = ½(4.0)(12) + (6.0)(12)`, `= 24 + 72 = 96 m`] },
+      example: { q: `A v–t graph rises in a straight line from 0 to 12.0 ${MS} in 4.00 s, then stays flat for 6.00 s. Find the acceleration and the displacement.`, steps: [`Acceleration = gradient = ${frac("12.0 − 0", "4.00 − 0")} = 3.00 ${MS2}`, `Displacement = area = ½(4.00)(12.0) + (6.00)(12.0)`, `= 24.0 + 72.0 = 96.0 m`] },
       learned: `Graphs link the quantities of motion: <b>gradient of s–t = velocity, gradient of v–t = acceleration, area under v–t = displacement</b>. That means one graph lets you find quantities you weren't given directly.` },
     { id: "newton-1-2", title: "Newton’s first and second laws", li: [3], solo: "M", skills: ["weight", "fma"],
       sc: ["I can use inertia to explain Newton’s first law.", "I can calculate force, mass or acceleration using " + i("a") + " = " + frac(i("F"), i("m")) + ", using the net force.", "I can explain the difference between mass and weight, and calculate weight."],
