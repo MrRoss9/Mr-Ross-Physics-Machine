@@ -30,7 +30,9 @@ On the website a unit file exports `UNIT.intentions`, and each lesson sets `li` 
 
 ## Website content so far
 - Stage 1: Topic 0 Scientific skills, Topic 1 Linear motion and forces (motion graphs before forces: Angus chose to keep this order on the website, although the Stage 1 handover lists forces first), Topic 2 Electric circuits (charge, Coulomb’s law, potential difference, current, resistance, resistivity, in Angus's teaching order; circuit analysis and power are not taught in this course). Still to come: Heat and energy, Momentum, Waves, Nuclear models and radioactivity.
-- Stage 2: Launch Lab game only; Topic 1 lessons to be built from the L01–L04 classroom resources onwards.
+- Stage 2: Subtopic 1.1 Projectile motion (11 lessons, every outline dot point) and the Launch Lab game. Next: 1.3 Circular motion and gravitation (term order), then 1.2, 1.4, Topics 2 and 3.
+- **Stage 2 is never trimmed.** The external exam is set by SACE, so every Science Understanding dot point in the subject outline must be taught. Stage 1 can be trimmed to Angus's course. `reference/stage-2-coverage.md` lists every Stage 2 dot point and the lesson covering it; each Stage 2 lesson has an `outline` field listing the dot points it teaches. Update the map whenever a Stage 2 unit is added, and report any gaps.
+- Stage 2 notation on the site: `vec("v")` draws the arrow over a vector symbol; `mc({...})` makes a multiple-choice question for explain and describe dot points (options[0] is correct, `why` explains each wrong option).
 - Front page: one tab per topic plus Games, with progress bars and lesson cards.
 - Testing a unit: generate a few thousand questions per generator in Node and check each with `check()` from `site/public/engine.js` using its own answer formatted to its `sf` (scientific notation where `sci` is "require"); then complete a lesson in a browser.
 

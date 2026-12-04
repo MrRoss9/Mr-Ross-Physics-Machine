@@ -168,3 +168,98 @@ export function thirdLawPair(a = "skater A", b = "skater B", lab = "push") {
   s += T(262, 195, "Equal size, opposite direction, acting on different objects", { size: 13, fill: MUTED });
   return svg(520, 210, s, "Newton's third law: equal and opposite forces on two different objects");
 }
+
+// ---------- Stage 2 projectile motion ----------
+const G = 9.8;
+// Path of a projectile in metres; returns points until it lands at y = 0 (or after T seconds).
+function pathPts(v, th, h = 0, drag = 0, T = null) {
+  const pts = []; let x = 0, y = h, vx = v * Math.cos((th * Math.PI) / 180), vy = v * Math.sin((th * Math.PI) / 180), t = 0; const dt = 0.005;
+  pts.push([x, y]);
+  while (t < 60) {
+    const sp = Math.hypot(vx, vy);
+    vx += -drag * sp * vx * dt; vy += (-G - drag * sp * vy) * dt; x += vx * dt; y += vy * dt; t += dt;
+    if ((T && t >= T) || y < 0) break;
+    if (pts.length < 2000 && Math.round(t / dt) % 4 === 0) pts.push([x, y]);
+  }
+  pts.push([x, Math.max(y, 0)]);
+  return pts;
+}
+// Several trajectories on shared, labelled axes. list: [{ v, th, h, drag, label, col, dash }]
+export function trajectories(list, { w = 560, h = 300, ground = true, xlab = "horizontal distance (m)", ylab = "height (m)" } = {}) {
+  const all = list.map((t) => pathPts(t.v, t.th, t.h || 0, t.drag || 0));
+  const xmax = Math.max(...all.flat().map((p) => p[0])) * 1.08, ymax = Math.max(...all.flat().map((p) => p[1])) * 1.18 || 1;
+  const P = { l: 54, r: 16, t: 16, b: 44 }, gw = w - P.l - P.r, gh = h - P.t - P.b, X = (v) => P.l + (v / xmax) * gw, Y = (v) => P.t + gh - (v / ymax) * gh;
+  const nice = (m) => { const r = m / 5, p = 10 ** Math.floor(Math.log10(r)), c = [1, 2, 5, 10].find((k) => k * p >= r); return c * p; };
+  let b = ""; const xs = nice(xmax), ys = nice(ymax);
+  for (let v = 0; v <= xmax; v += xs) b += L(X(v), P.t, X(v), P.t + gh, { stroke: RULE, w: 1 }) + T(X(v), P.t + gh + 16, `${+v.toFixed(1)}`, { fill: MUTED, size: 11 });
+  for (let v = 0; v <= ymax; v += ys) b += L(P.l, Y(v), P.l + gw, Y(v), { stroke: RULE, w: 1 }) + T(P.l - 6, Y(v) + 4, `${+v.toFixed(1)}`, { fill: MUTED, size: 11, anchor: "end" });
+  b += L(P.l, Y(0), P.l + gw, Y(0), { w: 2 }) + L(P.l, P.t, P.l, P.t + gh, { w: 2 });
+  b += T(P.l + gw / 2, h - 6, xlab, { size: 13 }) + `<text transform="translate(14 ${P.t + gh / 2}) rotate(-90)" fill="${INK}" font-size="13" text-anchor="middle">${ylab}</text>`;
+  list.forEach((t, k) => {
+    const col = { amber: AMBER, teal: TEAL, red: RED, ink: INK, muted: MUTED }[t.col || ["amber", "teal", "red", "ink"][k % 4]];
+    if (t.h) b += `<rect x="${P.l - 2}" y="${Y(t.h)}" width="10" height="${Y(0) - Y(t.h)}" fill="${MUTED}" fill-opacity=".35"/>`;
+    b += `<polyline points="${all[k].map(([a, c]) => `${f1(X(a))},${f1(Y(c))}`).join(" ")}" fill="none" stroke="${col}" stroke-width="3" ${t.dash ? `stroke-dasharray="${t.dash}"` : ""}/>`;
+    if (t.label) { const top = all[k].reduce((m, p) => (p[1] > m[1] ? p : m), [0, -1]); b += T(X(top[0]), Y(top[1]) - 8, t.label, { fill: col, size: 13 }); }
+  });
+  return svg(w, h, b, "Projectile trajectories");
+}
+// Velocity vector triangle: v_H across, v_V up or down, resultant v at angle θ to the horizontal.
+export function velTriangle({ hLab = "v_H", vLab = "v_V", rLab = "v", down = true, ratio = 0.55, w = 460, h = 230 } = {}) {
+  const x0 = 70, y0 = down ? 50 : 190, len = 260, vlen = Math.min(len * ratio, 150), y1 = down ? y0 + vlen : y0 - vlen;
+  let b = A(x0, y0, x0 + len, y0, "amber") + A(x0 + len, y0, x0 + len, y1, "teal") + A(x0, y0, x0 + len, y1, "ink");
+  const fmt = (s) => s.replace(/_(\w)/, "<tspan baseline-shift='sub' font-size='11'>$1</tspan>").replace("→", "");
+  b += `<text x="${x0 + len / 2}" y="${y0 + (down ? -10 : 22)}" fill="${AMBER}" font-size="15" text-anchor="middle" font-style="italic" font-family="Literata, Georgia, serif">${fmt(hLab)}</text>`;
+  b += `<text x="${x0 + len + 10}" y="${(y0 + y1) / 2 + 5}" fill="${TEAL}" font-size="15" font-style="italic" font-family="Literata, Georgia, serif">${fmt(vLab)}</text>`;
+  b += `<text x="${x0 + len / 2 - 30}" y="${(y0 + y1) / 2 + (down ? 26 : -12)}" fill="${INK}" font-size="16" font-style="italic" font-family="Literata, Georgia, serif">${fmt(rLab)}</text>`;
+  const a = Math.atan2(y1 - y0, len); b += `<path d="M${x0 + 42},${y0} A42,42 0 0 ${down ? 1 : 0} ${f1(x0 + 42 * Math.cos(a))},${f1(y0 + 42 * Math.sin(a))}" fill="none" stroke="${MUTED}" stroke-width="1.5"/>` + T(x0 + 56, y0 + (down ? 22 : -10), "θ", { size: 15, italic: true });
+  return svg(w, h, b, "Vector triangle: horizontal and vertical components add to give the velocity");
+}
+// A projectile path with velocity (tangent) and acceleration (down) vectors at labelled points; optional components.
+export function pathVectors({ v = 14, th = 55, showV = true, showA = true, comps = false, labels = true, h = 0 } = {}) {
+  const pts = pathPts(v, th, h), xmax = pts[pts.length - 1][0] * 1.05, ymax = Math.max(...pts.map((p) => p[1])) * 1.35 + h * 0.1;
+  const W = 560, H = 290, X = (a) => 50 + (a / xmax) * 460, Y = (c) => 250 - (c / ymax) * 220;
+  let b = L(30, 250, 540, 250, { stroke: INK, w: 2 }) + `<polyline points="${pts.map(([a, c]) => `${f1(X(a))},${f1(Y(c))}`).join(" ")}" fill="none" stroke="${MUTED}" stroke-width="2" stroke-dasharray="6 5"/>`;
+  const vx = v * Math.cos((th * Math.PI) / 180), vy0 = v * Math.sin((th * Math.PI) / 180), T0 = (vy0 + Math.sqrt(vy0 * vy0 + 2 * G * h)) / G, sc = 4.2;
+  ["A", "B", "C", "D", "E"].forEach((lab, k) => {
+    const t = [0.02, 0.25, 0.5 * (2 * vy0 / G) / T0, 0.75, 0.97][k] * T0, x = vx * t, y = h + vy0 * t - 0.5 * G * t * t, vy = vy0 - G * t, px = X(x), py = Y(y);
+    b += `<circle cx="${f1(px)}" cy="${f1(py)}" r="6" fill="${INK}"/>`;
+    if (labels) b += T(px - 12, py - 10, lab, { size: 14, bold: true });
+    if (showV) b += A(px, py, px + vx * sc, py - vy * sc, "amber", 2.8);
+    if (comps) { b += A(px, py, px + vx * sc, py, "muted", 2) + (Math.abs(vy) > 0.5 ? A(px, py, px, py - vy * sc, "teal", 2) : ""); }
+    if (showA) b += A(px + 10, py + 4, px + 10, py + 46, "red", 2.4);
+  });
+  let key = "", ky = 20;
+  if (showV) { key += T(545, ky, "orange: velocity (along the path)", { fill: AMBER, size: 12, anchor: "end" }); ky += 17; }
+  if (showA) { key += T(545, ky, "red: acceleration g, 9.80 m s⁻² down", { fill: RED, size: 12, anchor: "end" }); ky += 17; }
+  if (comps) key += T(545, ky, "grey: horizontal part; teal: vertical part", { fill: MUTED, size: 12, anchor: "end" });
+  return svg(W, H, b + key, "Projectile path with velocity and acceleration vectors at points A to E");
+}
+// Two balls released together: one dropped, one launched horizontally; images every dt.
+export function twoBalls(n = 7, dt = 0.1, vH = 1.6) {
+  const W = 420, H = 360, sc = 300 / (0.5 * G * ((n - 1) * dt) ** 2);
+  let b = "";
+  for (let k = 0; k < n; k++) {
+    const y = 40 + 0.5 * G * (k * dt) ** 2 * sc, x2 = 140 + vH * k * dt * 230;
+    b += L(30, y, 400, y, { stroke: RULE, w: 1, dash: "3 4" }) + `<circle cx="80" cy="${f1(y)}" r="9" fill="${TEAL}"/><circle cx="${f1(x2)}" cy="${f1(y)}" r="9" fill="${AMBER}"/>`;
+  }
+  b += T(80, 22, "dropped", { size: 13, fill: TEAL }) + T(230, 22, "launched horizontally", { size: 13, fill: AMBER });
+  b += T(210, 352, `images every ${dt} s`, { size: 12, fill: MUTED });
+  return svg(W, H, b, "Multi-image of a dropped ball and a horizontally launched ball");
+}
+export function monkeyHunter() {
+  const W = 560, H = 280; let b = L(60, 240, 470, 70, { stroke: MUTED, w: 1.5, dash: "6 5" }) + T(250, 140, "line of aim", { size: 13, fill: MUTED });
+  const pts = []; for (let k = 0; k <= 30; k++) { const t = k / 30, x = 60 + 410 * t, y = 240 - 170 * t + 110 * t * t; pts.push(`${f1(x)},${f1(y)}`); }
+  b += `<polyline points="${pts.join(" ")}" fill="none" stroke="${AMBER}" stroke-width="3"/>` + T(300, 225, "dart’s path", { size: 13, fill: AMBER });
+  b += `<rect x="40" y="232" width="34" height="16" rx="4" fill="${INK}"/>` + `<circle cx="470" cy="70" r="12" fill="${INK}"/><circle cx="470" cy="180" r="12" fill="${INK}" fill-opacity=".45"/>`;
+  b += A(495, 75, 495, 172, "teal", 2.4) + T(505, 120, "monkey", { size: 13, fill: TEAL, anchor: "start" }) + T(505, 136, "falls", { size: 13, fill: TEAL, anchor: "start" }) + T(505, 154, "½gt²", { size: 13, fill: TEAL, anchor: "start", italic: true });
+  return svg(W, H, b, "Monkey and hunter: dart and monkey fall the same distance in the same time");
+}
+// Vector subtraction Δv = v − v0 for perpendicular velocities.
+export function deltaV(v0Lab = "v₀ (east)", vLab = "v (north)") {
+  const W = 520, H = 250; let b = "";
+  b += A(40, 60, 170, 60, "ink") + T(105, 48, v0Lab, { size: 13 }) + A(250, 120, 250, 20, "amber") + T(262, 70, vLab, { size: 13, fill: AMBER, anchor: "start" });
+  b += A(400, 220, 400, 100, "amber") + A(400, 100, 270, 100, "ink") + L(400, 220, 270, 100, { stroke: TEAL, w: 3, dash: "7 5", arrow: "teal" });
+  b += T(412, 165, "v", { size: 14, fill: AMBER, anchor: "start", italic: true }) + T(335, 90, "−v₀", { size: 14, italic: true }) + T(318, 180, "Δv", { size: 14, fill: TEAL, italic: true });
+  b += T(140, 200, "Δv = v + (−v₀), added as vectors", { size: 15 });
+  return svg(W, H, b, "Vector subtraction: change in velocity");
+}

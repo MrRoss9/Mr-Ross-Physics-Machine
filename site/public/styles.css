@@ -175,3 +175,12 @@ main.wide { max-width: 64rem; }
   .hero-arc { display: none; }
   .hero h1 { font-size: 1.8rem; }
 }
+
+/* multiple-choice practice */
+.practice .mc { display: grid; gap: .5rem; margin: .4rem 0 1rem; }
+.practice .mc label { display: flex; gap: .7rem; align-items: flex-start; padding: .6rem .85rem; border: 2px solid var(--rule); border-radius: .55rem; background: var(--paper); cursor: pointer; line-height: 1.5; }
+.practice .mc label:has(input:checked) { border-color: var(--amber); background: var(--amber-tint); }
+.practice .mc input { margin-top: .3rem; }
+/* vector arrow over a symbol (Stage 2 formula sheet notation) */
+.vec { position: relative; display: inline-block; }
+.vec::after { content: "→"; position: absolute; left: 0; right: 0; top: -.78em; font-size: .72em; line-height: 1; text-align: center; font-style: normal; font-family: var(--sans); }
