@@ -4,6 +4,21 @@ Every Science Understanding dot point in the SACE Stage 2 Physics subject outlin
 
 Regenerate the 1.1 column from each lesson's `outline` field in `site/public/content/s2-*.js`.
 
+**Lesson numbers here are website lessons, not the term plan's classroom lessons** (`reference/term-1-2027-plan.md`). For 1.1:
+
+| Website | Classroom (term plan) |
+|---|---|
+| L1 Vectors and constant acceleration | L1 Vectors, L2 Constant acceleration |
+| L2 Horizontal and vertical motion are independent | L3 Independent horizontal and vertical motion (up as positive, as in L1–L3) |
+| L3 Resolving the launch velocity | L1 (components), used in L6 |
+| L4 Projectiles launched horizontally | L4 Horizontal launch, L5 Horizontal launch: problems |
+| L5 Angled launch to the same height | L6 Angled launch: components and maximum height, L7 Angled launch: time of flight and range |
+| L6 Velocity at any moment | L8 Velocity at any point on the path |
+| L7 Launch angle, speed and height | L9 Launch angle and range, L10 Different launch and landing heights |
+| L8 Multi-image representations | L3, L13–L17 inquiry skills |
+| L9 Drag and terminal velocity; L10 Air resistance and projectiles | L11 Air resistance (describe and explain only, with no calculations) |
+| L11 Putting it together: projectiles in sport | L12 1.1 review and quiz |
+
 ## Subtopic 1.1: Projectile motion
 
 | # | Dot point | Website lesson(s) |
@@ -37,6 +52,8 @@ Regenerate the 1.1 column from each lesson's `outline` field in `site/public/con
 | 26 | -   Describe and explain the effects of air resistance on the time for a projectile to reach the maximum height or to fall from the maximum height. | L10 Air resistance and projectiles |
 
 **Possible contexts also covered:** scale diagrams (L1, L6); drawing force, velocity and acceleration vectors on a path (L2); projectile launcher and launch angle or height investigations, maximum range at an angle other than 45° when heights differ (L7); monkey and the hunter, video and multi-image analysis (L8); terminal velocity experiments, skydiving, racing cars (L9); aerodynamics: shape, texture and spin (L10); sport contexts (L11).
+
+**Drag and air resistance (dot points 21–26) are taught qualitatively**, as the term plan says ("describe and explain only, with no calculations"): L9 and L10 use explanations and multiple-choice questions only. Calculating forces with F⃗ = ma⃗ belongs to 1.2.
 
 ## Subtopic 1.2: Forces and momentum
 
