@@ -306,9 +306,8 @@ ${exam(`"The only force is weight, which acts vertically. There is no horizontal
 ${fig(pathVectors({ comps: true }), "Orange: velocity. Grey: the sideways part, which never changes. Teal: the up-and-down part, which shrinks to zero at the top (C) and then grows downwards. Red: acceleration, the same everywhere.")}
 <ul>
   <li><b>Velocity</b> points the way the ball is moving at that moment, along the curve. (The exam word for "along the curve" is <b>tangent</b> to the path.)</li>
-  <li><b>Displacement</b> points in a straight line from the launch point to where the projectile is now. It is not along the curve.</li>
+  <li><b>Displacement</b> points in a straight line from the launch point to where the projectile is now. It is not along the curve. Its sideways part is the distance across; its up-and-down part is the height above or below the launch point.</li>
   <li><b>Acceleration</b> and <b>force</b> always point straight down, with the same length everywhere.</li>
-  <li><b>Displacement</b> is a vector too: an arrow from the launch point to where the projectile is now. Its sideways part is the distance across; its up-and-down part is the height above or below the launch point.</li>
   <li><b>At the top</b> the ball has stopped going up (${vV} = 0), but it's still moving sideways, so its velocity is <b>not</b> zero. Its acceleration isn't zero either: gravity never switches off.</li>
 </ul>`,
       example: { q: `A ball is launched horizontally at 4.00 ${MS}. Where is it 0.200 s later? ${NOAIR}`, steps: [`Up positive. Split it into sideways and up-and-down.`, `<b>Sideways:</b> steady speed, so distance = speed × time. ${i("s")} = ${vH}${i("t")} = 4.00 × 0.200 = 0.800 m`, `<b>Up and down:</b> it starts with no up-and-down speed (${v0} = 0) and falls, so ${i("a")} = −9.80 ${MS2}. ${i("s")} = ½(−9.80)(0.200)<sup>2</sup> = −0.196 m`, `It is 0.800 m across and 0.196 m below where it started (the minus sign means below).`] },
