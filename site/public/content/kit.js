@@ -23,6 +23,8 @@ export const show = (x, n = 3) => num(x, n);
 export function retry(make) { for (let k = 0; k < 500; k++) { const q = make(); if (q && (!q.sf || q.kind === "integer" || q.sci === "require" || nice(q.answer, q.sf))) return q; } throw new Error("question generator failed"); }
 
 // Stage 2 notation: a vector symbol carries an arrow (drawn with CSS so it works in every font); magnitudes don't.
+// "Say it in the exam": the wording a student should write, shown after the plain-language explanation.
+export const exam = (html) => `<div class="exam"><b>Say it in the exam</b><p>${html}</p></div>`;
 export const vec = (s, subs = "") => `<span class="vec"><i>${s}</i></span>${subs ? `<sub>${subs}</sub>` : ""}`;
 // Multiple-choice question. options[0] is the correct one; they are shuffled. why[k] explains why option k is wrong.
 export function mc({ skill, html, options, why = [], solution }) {

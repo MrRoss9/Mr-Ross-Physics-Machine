@@ -210,6 +210,8 @@ function goalBox(unit, lesson, done) {
     </section>`;
 }
 const learnedBox = (lesson) => (lesson.learned ? `<section class="learned"><h3>What you just learned</h3><p>${lesson.learned}</p></section>` : "");
+// "Words to know": the terms a lesson relies on, in plain words, shown before the notes.
+const wordsBox = (lesson) => (lesson.words ? `<section class="words"><h3>Words to know</h3><dl>${lesson.words.map(([w, d]) => `<dt>${w}</dt><dd>${d}</dd>`).join("")}</dl></section>` : "");
 const lessonState = { unit: null };
 function completeLesson(lesson) {
   const unit = lessonState.unit;
@@ -231,6 +233,7 @@ function renderLesson(unit, lesson) {
     <h1>${lesson.title}</h1>
     <div id="goal">${goalBox(unit, lesson, lp.best >= STREAK_GOAL)}</div>
     <div id="learned-top">${lp.best >= STREAK_GOAL ? `<p class="muted">You’ve completed this lesson.</p>${learnedBox(lesson)}` : ""}</div>
+    ${wordsBox(lesson)}
     <article class="notes">${lesson.notes}</article>
     ${ex ? `<section class="example"><h3>Worked example</h3><p class="q">${ex.q}</p><ol>${ex.steps.map((s) => `<li>${s}</li>`).join("")}</ol></section>` : ""}
     <h2>Practice</h2>

@@ -28,6 +28,14 @@ Questions carry their own givens: every value, constant and assumption a student
 
 On the website a unit file exports `UNIT.intentions`, and each lesson sets `li` (indexes into the intentions), `solo` ("U", "M", "R" or "E"), `sc` (success criteria) and `learned` (the summary). `site/public/app.js` displays them automatically. See `site/public/content/s1-scientific-skills.js` for the pattern.
 
+## Writing style: plain words first, physics word straight after
+Angus chose this style (Version B, December 2026) after finding the first Stage 2 notes too heavy with jargon. It applies to all notes, success criteria and summaries, Stage 1 and Stage 2. `site/public/content/s2-projectile-motion.js` is the model.
+- Short sentences, one idea each. Explain in everyday words first, then give the physics term in bold (for example "the sideways part, called the horizontal component").
+- Each lesson has a **Words to know** box: a `words` field of `[term, plain meaning]` pairs for the 3 to 6 terms the lesson relies on. `app.js` shows it before the notes.
+- Each lesson has at least one **Say it in the exam** box, made with `exam("...")` from `kit.js`: the exact wording SACE rewards (for example "There is no horizontal force, so v_H is constant").
+- Break notes into short sections with `<h3>` headings that say what the section answers, and use lists and numbered steps for methods.
+- Plain words never replace required content: every outline dot point, formula and term is still taught, and the correct vocabulary is still used. Formula-sheet notation is unchanged.
+
 ## Website content so far
 - Stage 1: Topic 0 Scientific skills, Topic 1 Linear motion and forces (motion graphs before forces: Angus chose to keep this order on the website, although the Stage 1 handover lists forces first), Topic 2 Electric circuits (charge, Coulomb’s law, potential difference, current, resistance, resistivity, in Angus's teaching order; circuit analysis and power are not taught in this course). Still to come: Heat and energy, Momentum, Waves, Nuclear models and radioactivity.
 - Stage 2: Subtopic 1.1 Projectile motion (11 lessons, every outline dot point) and the Launch Lab game. Next: 1.3 Circular motion and gravitation (term order), then 1.2, 1.4, Topics 2 and 3.
