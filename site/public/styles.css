@@ -184,3 +184,12 @@ main.wide { max-width: 64rem; }
 /* vector arrow over a symbol (Stage 2 formula sheet notation) */
 .vec { position: relative; display: inline-block; }
 .vec::after { content: "→"; position: absolute; left: 0; right: 0; top: -.78em; font-size: .72em; line-height: 1; text-align: center; font-style: normal; font-family: var(--sans); }
+
+/* Plain-language support: "Words to know" before the notes, "Say it in the exam" inside them */
+.words { background: var(--surface); border: 1px solid var(--rule); border-radius: .6rem; padding: .8rem 1.1rem; margin: 1rem 0; }
+.words h3 { margin: 0 0 .4rem; }
+.words dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; }
+.words dt { font-weight: 700; } .words dd { margin: 0; }
+@media (max-width: 560px) { .words dl { grid-template-columns: 1fr; gap: .1rem; } .words dd { margin-bottom: .5rem; } }
+.exam { border-left: 4px solid var(--teal); background: var(--teal-tint); border-radius: 0 .5rem .5rem 0; padding: .6rem 1rem; margin: 1.2rem 0; font-family: var(--sans); font-size: 1rem; max-width: 40rem; }
+.exam p { margin: .2rem 0 0; }

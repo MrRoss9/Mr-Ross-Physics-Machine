@@ -2,7 +2,7 @@
 // covered; each lesson's `outline` lists the dot points it teaches (see reference/stage-2-coverage.md).
 // Notation follows the 2025 Stage 2 formula sheet: arrows on vectors, v₀ (not u), s, v<sub>H</sub> = v cos θ, v<sub>V</sub> = v sin θ,
 // θ measured to the horizontal, g = 9.80 m s⁻², units with spaces and negative indices.
-import { rnd, roundSF, u, i, sub, frac, num, MS, MS2, val, show, retry, vec, mc } from "./kit.js";
+import { rnd, roundSF, u, i, sub, frac, num, MS, MS2, val, show, retry, vec, mc, exam } from "./kit.js";
 import { fig, graph, fbd, trajectories, velTriangle, pathVectors, twoBalls, monkeyHunter, deltaV } from "./diagrams.js";
 
 const g = 9.8, pick = rnd.pick, S = (x) => show(x, 3), rad = (d) => (d * Math.PI) / 180, deg = (r) => (r * 180) / Math.PI;
@@ -242,148 +242,250 @@ function sportQ() {
 export const GENERATORS = { vecadd: vecAddQ, deltav: deltaVQ, suvat: suvatQ, pathmc: pathMCQ, indep: indepQ, comp: compQ, horiz: horizQ, ang: angQ, velat: velAtQ, anglemc: angleMCQ, compangle: compAngleQ, rangeT: rangeGivenTQ, multi: multiQ, monkey: monkeyMCQ, dragmc: dragMCQ, airmc: airMCQ, sport: sportQ };
 
 // ---------- lessons ----------
+// Writing style (Version B, chosen by Angus): plain words first, the physics word straight after. Short sentences,
+// one idea each. "words" lists the terms a lesson relies on; exam() gives the wording SACE rewards.
 const eqs = `<table class="data"><caption>Constant acceleration formulae (your formula sheet)</caption><thead><tr><th>Formula</th><th>Leaves out</th></tr></thead><tbody>
   <tr><td>${vec("v")} = ${vec("v", "0")} + ${vec("a")}${i("t")}</td><td>${i("s")}</td></tr><tr><td>${vec("s")} = ${vec("v", "0")}${i("t")} + ½${vec("a")}${i("t")}<sup>2</sup></td><td>${i("v")}</td></tr><tr><td>${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")}</td><td>${i("t")}</td></tr></tbody></table>`;
-const cases = `<table class="data"><caption>The three launch cases</caption><thead><tr><th></th><th>Launched horizontally</th><th>Angled, lands at launch height</th><th>Angled, from a height</th></tr></thead><tbody>
-  <tr><td>Vertical ${v0}</td><td>0</td><td>${i("v")} sin ${th} up</td><td>${i("v")} sin ${th} up</td></tr>
-  <tr><td>Time of flight</td><td>${i("s")} = ½${i("at")}<sup>2</sup> with the height</td><td>2 × time to top (${vV} = 0 at the top)</td><td>usually given in the question</td></tr>
+const cases = `<table class="data"><caption>The three types of launch</caption><thead><tr><th></th><th>Launched horizontally</th><th>At an angle, lands at launch height</th><th>At an angle, from a height</th></tr></thead><tbody>
+  <tr><td>Starting up-and-down velocity (${v0})</td><td>0</td><td>${i("v")} sin ${th} up</td><td>${i("v")} sin ${th} up</td></tr>
+  <tr><td>Time of flight</td><td>${i("s")} = ½${i("at")}<sup>2</sup> with the height</td><td>2 × time to the top (${vV} = 0 at the top)</td><td>usually given in the question</td></tr>
   <tr><td>Maximum height</td><td>the launch height</td><td>${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")} with ${vV} = 0</td><td>higher above the ground than the same launch from ground level (not calculated in this course)</td></tr>
-  <tr><td>Range</td><td colspan="3">range = ${vH} × time of flight, because ${vH} is constant</td></tr></tbody></table>`;
+  <tr><td>Range</td><td colspan="3">range = ${vH} × time of flight, because ${vH} doesn't change</td></tr></tbody></table>`;
 
 export const UNIT = {
   id: "s2-projectile", course: "S2", number: "1.1", title: "Projectile motion",
-  blurb: "Topic 1: Motion and relativity. How the constant pull of gravity shapes the path of anything thrown, kicked or launched, and how air changes it. Assessed in SAT 1 and the Practical Design Investigation.",
+  blurb: "Topic 1: Motion and relativity. How gravity shapes the path of anything thrown, kicked or launched, and how the air changes it. Assessed in SAT 1 and the Practical Design Investigation.",
   intentions: [
     "Use vectors and the constant acceleration formulae to describe motion.",
-    "Analyse projectile motion by treating the horizontal and vertical components independently.",
-    "Calculate the time of flight, maximum height, range and velocity of a projectile.",
-    "Explain how launch angle, speed and height affect a projectile's flight, using diagrams and multi-image representations.",
-    "Explain drag, terminal velocity and the effects of air resistance on a projectile.",
+    "Treat a projectile's sideways (horizontal) motion and its up-and-down (vertical) motion separately.",
+    "Calculate how long a projectile is in the air, how high it goes, how far it travels and its velocity.",
+    "Explain how the launch angle, speed and height change a projectile's flight, using diagrams and multi-images.",
+    "Explain drag, terminal velocity and how air resistance changes a projectile's flight.",
   ],
   lessons: [
     { id: "vectors", title: "Vectors and constant acceleration", li: [0], solo: "U", outline: [0, 1, 8], skills: ["vecadd", "deltav", "suvat"],
-      sc: ["I can add and subtract perpendicular vectors to find a magnitude and direction.", "I can choose and use the constant acceleration formulae with a stated sign convention."],
+      sc: ["I can add and subtract two vectors at right angles to find the size and direction of the result.", "I can choose the right constant acceleration formula and use it with a stated sign convention."],
+      words: [["Vector", `A quantity with a size and a direction, like 20 ${MS} north.`], ["Scalar", `A quantity with a size only, like a speed of 20 ${MS} or a time of 3.0 s.`], ["Magnitude", "The size of a vector, without its direction."], ["Resultant", "The single vector you get when you add vectors together."], ["Displacement", `How far, and in which direction, something ends up from where it started (${i("s")}).`]],
       notes: `
-<p>Displacement, velocity and acceleration are <b>vectors</b>: they have a magnitude and a direction. On your formula sheet a vector has an arrow (${vec("v")}); without the arrow (${i("v")}) the symbol means the magnitude only. Distance, speed and time are scalars.</p>
-<p><b>Adding vectors:</b> draw them head to tail; the resultant goes from the first tail to the last head. When two vectors are perpendicular, use Pythagoras for the magnitude and tan for the direction, and say what the angle is measured from (for example "9.04° east of north"). You can also find the result with a <b>scale diagram</b>: draw each vector to scale, measure the resultant's length with a ruler and its angle with a protractor.</p>
-${fig(velTriangle({ hLab: "35.0 m s⁻¹ east", vLab: "220 m s⁻¹ north", rLab: "resultant", down: false, ratio: 0.85 }), "Perpendicular vectors added head to tail form a right-angled triangle.")}
-<p><b>Subtracting vectors:</b> a change in velocity is Δ${vec("v")} = ${vec("v")} − ${vec("v", "0")} = ${vec("v")} + (−${vec("v", "0")}). Reverse the initial velocity and add it. A car going round a corner at constant speed still has a change in velocity, because its direction changed.</p>
-${fig(deltaV(), `Reverse ${vec("v", "0")} and add it to ${vec("v")} to find the change in velocity Δ${vec("v")}.`)}
-<p>When acceleration is constant, three formulae on your sheet link the five quantities ${i("s")}, ${v0}, ${i("v")}, ${i("a")} and ${i("t")}. Each leaves one quantity out: choose the one that leaves out the quantity you don't know and don't need. In one dimension, choose a positive direction and use signs; ${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")} has no arrows on the sheet because it uses magnitudes, but you still give ${i("s")} and ${i("a")} their signs.</p>
-${eqs}`,
-      example: { q: `A ball is thrown vertically up at 14.0 ${MS}. Find its maximum height. ${NOAIR}`, steps: [`Up positive: ${v0} = +14.0 ${MS}, ${i("a")} = −9.80 ${MS2}, ${i("v")} = 0 at the top. Don't need ${i("t")}.`, `${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")}: 0 = 14.0<sup>2</sup> + 2(−9.80)${i("s")}`, `${i("s")} = 10.0 m above the launch point`] },
-      learned: `Vectors combine by direction, not just size: <b>head to tail, with Pythagoras and tan when they're perpendicular</b>. A stated sign convention turns the vector formulae into ordinary arithmetic in one dimension. Projectile motion is these two skills used together.` },
+<p>Some quantities need a direction to make sense. "20 ${MS}" doesn't tell you where a car is heading, but "20 ${MS} north" does. Quantities with a direction are <b>vectors</b>: displacement, velocity and acceleration. Quantities with no direction, like distance, speed and time, are <b>scalars</b>.</p>
+<p>On your formula sheet, an arrow on a symbol means the vector (${vec("v")}). The symbol without an arrow (${i("v")}) means just its size, called its <b>magnitude</b>.</p>
+<h3>Adding vectors</h3>
+<p>Draw the first arrow. Start the second arrow where the first one ends (<b>head to tail</b>). The answer, called the <b>resultant</b>, is the arrow from the very start to the very end.</p>
+${fig(velTriangle({ hLab: "35.0 m s⁻¹ east", vLab: "220 m s⁻¹ north", rLab: "resultant", down: false, ratio: 0.85 }), "Two arrows at right angles, drawn head to tail, make a right-angled triangle.")}
+<p>When the two arrows are at right angles, they make a right-angled triangle, so:</p>
+<ul><li>use <b>Pythagoras</b> for the size of the resultant</li><li>use <b>tan</b> for its angle, and say which direction you measured from, for example "9.04° east of north".</li></ul>
+<p>You can also use a <b>scale diagram</b>. Draw each arrow to scale (for example 1 cm for every 10 ${MS}), then measure the resultant with a ruler and its angle with a protractor.</p>
+<h3>Subtracting vectors</h3>
+<p>The change in velocity is the final velocity minus the starting velocity: Δ${vec("v")} = ${vec("v")} − ${vec("v", "0")}. To subtract a vector, flip it around and add it: Δ${vec("v")} = ${vec("v")} + (−${vec("v", "0")}).</p>
+${fig(deltaV(), `Flip ${vec("v", "0")} around and add it to ${vec("v")} to find the change in velocity, Δ${vec("v")}.`)}
+<p>So velocity can change even when speed doesn't. A car going round a corner at a steady 15 ${MS} has changed direction, so its velocity has changed.</p>
+<h3>The three formulae</h3>
+<p>When acceleration is constant, three formulae on your sheet connect five quantities: displacement ${i("s")}, starting velocity ${v0}, final velocity ${i("v")}, acceleration ${i("a")} and time ${i("t")}. Each formula leaves one quantity out. Pick the one that leaves out the quantity you don't know and don't need.</p>
+<p>For motion in a straight line, choose one direction to be positive and give every quantity a + or − sign to match. This choice is your <b>sign convention</b>. ${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")} has no arrows on the sheet because it uses sizes only, but you still give ${i("s")} and ${i("a")} their signs.</p>
+${eqs}
+${exam(`State your sign convention in your first line: "Taking up as positive, ${v0} = +14.0 ${MS} and ${i("a")} = −9.80 ${MS2}."`)}`,
+      example: { q: `A ball is thrown straight up at 14.0 ${MS}. Find its maximum height. ${NOAIR}`, steps: [`Up positive: ${v0} = +14.0 ${MS}, ${i("a")} = −9.80 ${MS2}, and ${i("v")} = 0 at the top. We don't know or need ${i("t")}, so use the formula without it.`, `${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")}: 0 = 14.0<sup>2</sup> + 2(−9.80)${i("s")}`, `${i("s")} = 10.0 m above the launch point`] },
+      learned: `To add vectors, put them <b>head to tail</b>. When they're at right angles, use Pythagoras for the size and tan for the direction. Choosing a positive direction lets you use the formulae with ordinary + and − signs. Projectile motion uses both of these skills together.` },
     { id: "independence", title: "Horizontal and vertical motion are independent", li: [1], solo: "U", outline: [5, 6, 10, 11], skills: ["pathmc", "indep"],
-      sc: ["I can explain why, without air resistance, the horizontal component of velocity is constant.", "I can draw and label the velocity, acceleration and force vectors at any point on a projectile's path."],
+      sc: [`I can explain why a projectile's sideways speed (${vH}) stays the same when there's no air resistance.`, "I can draw arrows for the velocity, acceleration and force at any point on a projectile's path."],
+      words: [["Projectile", "Anything thrown, kicked or launched that then flies with only gravity acting on it."], ["Velocity", `Speed with a direction, like 12 ${MS} upwards.`], ["Component", `One part of a velocity. Any velocity can be split into a sideways part, ${vH} (H for horizontal), and an up-and-down part, ${vV} (V for vertical).`], ["Acceleration", "How quickly the velocity changes each second."], ["Weight", "The force of gravity on an object. It always points straight down."]],
       notes: `
-<p>Near Earth's surface a projectile experiences a <b>constant gravitational force</b>, its weight, which acts straight down. Ignoring air resistance it is the only force, so the projectile has a <b>constant acceleration of 9.80 ${MS2} downwards</b> at every point of its path, including the top.</p>
-<p>A force can only change the velocity component in its own direction. Weight is vertical, so there is <b>no horizontal force and no horizontal acceleration</b>: the horizontal component of velocity ${vH} stays constant (Newton's first law). The vertical component changes at 9.80 ${MS} every second.</p>
-${fig(twoBalls(), "Released together: both balls are level in every image (same vertical motion), and the launched ball's horizontal gaps are equal (constant v<sub>H</sub>).")}
-<p>So a projectile is <b>two motions at once</b>: constant velocity horizontally and constant acceleration vertically. <b>Time is the only quantity they share</b>, which is why we treat them separately and link them through ${i("t")}.</p>
-${fig(pathVectors({ comps: true }), "Velocity (orange) is along the path; its horizontal part (grey) never changes; its vertical part (teal) shrinks, is zero at C, then grows downwards. The acceleration (red) is the same at every point.")}
-<p><b>Drawing vectors on a path:</b> velocity is a tangent to the path, pointing the way the projectile moves. Acceleration and the force (weight) point straight down, equal in length at every point. The <b>displacement</b> is a vector too: an arrow from the launch point to the projectile's position at that moment, whose horizontal and vertical parts are the distance across and the height above or below the launch point. At the top, ${vV} = 0 but the velocity equals ${vH}: it is not zero, and neither is the acceleration.</p>`,
-      example: { q: `A ball is launched horizontally at 4.00 ${MS}. Where is it 0.200 s later? ${NOAIR}`, steps: [`Up positive. Horizontally (${i("a")} = 0): ${i("s")} = ${vH}${i("t")} = 4.00 × 0.200 = 0.800 m`, `Vertically (${v0} = 0, ${i("a")} = −9.80 ${MS2}): ${i("s")} = ½(−9.80)(0.200)<sup>2</sup> = −0.196 m`, `0.800 m across and 0.196 m below the launch point`] },
-      learned: `With only gravity acting, <b>a projectile moves at constant velocity sideways while accelerating at 9.80 m s<sup>−2</sup> downwards</b>, and the two motions don't affect each other. Time links them. Every projectile calculation in this subtopic is built on that idea.` },
+<p>Once a ball leaves your hand, only one force acts on it (if we ignore the air): its <b>weight</b>. Weight points straight down and is the same size for the whole flight.</p>
+<p>Because the force never changes, the acceleration never changes either. A projectile always accelerates at <b>9.80 ${MS2} downwards</b>: on the way up, at the very top, and on the way down.</p>
+<h3>The key idea</h3>
+<p>Gravity pulls <b>down</b>. It doesn't push or pull sideways at all. So:</p>
+<ul>
+  <li><b>Sideways</b>, nothing speeds the ball up or slows it down. Its sideways speed, ${vH}, stays the same for the whole flight.</li>
+  <li><b>Up and down</b>, gravity changes the speed by 9.80 ${MS} every second.</li>
+</ul>
+${fig(twoBalls(), "Two balls let go at the same moment: one dropped, one pushed sideways. They're at the same height in every image, so the sideways push didn't change how they fall. The pushed ball moves the same distance sideways between images, so v<sub>H</sub> doesn't change.")}
+<p>So a projectile is really <b>two simple motions at the same time</b>: a steady glide sideways and a fall up-and-down. We work them out separately.</p>
+<p>The one thing they share is <b>time</b>. The ball spends exactly as long moving sideways as it does moving up and down. Time is the link between the two halves of every projectile problem.</p>
+${exam(`"The only force is weight, which acts vertically. There is no horizontal force, so there is no horizontal acceleration and ${vH} is constant."`)}
+<h3>Drawing arrows on the path</h3>
+${fig(pathVectors({ comps: true }), "Orange: velocity. Grey: the sideways part, which never changes. Teal: the up-and-down part, which shrinks to zero at the top (C) and then grows downwards. Red: acceleration, the same everywhere.")}
+<ul>
+  <li><b>Velocity</b> points the way the ball is moving at that moment, along the curve. (The exam word for "along the curve" is <b>tangent</b> to the path.)</li>
+  <li><b>Displacement</b> points in a straight line from the launch point to where the projectile is now. It is not along the curve.</li>
+  <li><b>Acceleration</b> and <b>force</b> always point straight down, with the same length everywhere.</li>
+  <li><b>Displacement</b> is a vector too: an arrow from the launch point to where the projectile is now. Its sideways part is the distance across; its up-and-down part is the height above or below the launch point.</li>
+  <li><b>At the top</b> the ball has stopped going up (${vV} = 0), but it's still moving sideways, so its velocity is <b>not</b> zero. Its acceleration isn't zero either: gravity never switches off.</li>
+</ul>`,
+      example: { q: `A ball is launched horizontally at 4.00 ${MS}. Where is it 0.200 s later? ${NOAIR}`, steps: [`Up positive. Split it into sideways and up-and-down.`, `<b>Sideways:</b> steady speed, so distance = speed × time. ${i("s")} = ${vH}${i("t")} = 4.00 × 0.200 = 0.800 m`, `<b>Up and down:</b> it starts with no up-and-down speed (${v0} = 0) and falls, so ${i("a")} = −9.80 ${MS2}. ${i("s")} = ½(−9.80)(0.200)<sup>2</sup> = −0.196 m`, `It is 0.800 m across and 0.196 m below where it started (the minus sign means below).`] },
+      learned: `Gravity only pulls down, so <b>a projectile glides sideways at a steady speed while it falls</b>, and the two motions don't affect each other. Time links them. Every projectile problem in this subtopic is built on this idea.` },
     { id: "components", title: "Resolving the launch velocity", li: [1], solo: "M", outline: [7], skills: ["comp"],
-      sc: ["I can resolve a velocity into " + vH + " = " + i("v") + " cos " + th + " and " + vV + " = " + i("v") + " sin " + th + ".", "I can combine components to find the magnitude and direction of a velocity."],
+      sc: [`I can split a velocity into its components using ${vH} = ${i("v")} cos ${th} and ${vV} = ${i("v")} sin ${th}.`, "I can put two components back together to find the size and direction of a velocity."],
+      words: [["Component", `The sideways part (${vH}) or the up-and-down part (${vV}) of a velocity.`], ["Resolve", "Split a velocity into its two components."], ["Horizontal", "Sideways, level with the ground."], ["Vertical", "Straight up or straight down."], [`Launch angle, ${th}`, "The angle the launch velocity makes with the horizontal (measured up from the ground)."]],
       notes: `
-<p>To treat the two motions separately, first split the launch velocity into its <b>components</b>. From your formula sheet: ${vH} = ${i("v")} cos ${th} and ${vV} = ${i("v")} sin ${th}, where <b>${th} is the angle to the horizontal</b>.</p>
-${fig(velTriangle({ down: false }), "v is the hypotenuse; v<sub>H</sub> is adjacent to θ (cos); v<sub>V</sub> is opposite θ (sin).")}
-<p>Why cos for horizontal? In the right-angled triangle, ${vH} is the side adjacent to ${th} and ${i("v")} is the hypotenuse, so cos ${th} = ${frac(vH, i("v"))}. If a question gives the angle to the <b>vertical</b>, subtract it from 90° first, or swap sin and cos.</p>
-<p>Going the other way, combine the components: ${i("v")} = √(${vH}<sup>2</sup> + ${vV}<sup>2</sup>) and tan ${th} = ${frac(vV, vH)}. A quick check after resolving: the components recombined should give back the original speed. Your calculator must be in <b>degrees</b> mode.</p>
-<p>A bigger angle puts more of the speed into ${vV} (higher, longer flight) and less into ${vH} (slower sideways). At 45°, ${vH} = ${vV}.</p>`,
-      example: { q: `A soccer ball is kicked at 18.0 ${MS} at 35.0° above the horizontal. Find its components.`, steps: [`${vH} = 18.0 cos 35.0° = 14.7 ${MS}`, `${vV} = 18.0 sin 35.0° = 10.3 ${MS} upwards`, `Check: √(14.7<sup>2</sup> + 10.3<sup>2</sup>) = 18.0 ${MS}`] },
-      learned: `Resolving turns one angled velocity into <b>two independent starting velocities</b>: ${vH} for the sideways motion and ${vV} for the up-and-down motion. That's the first line of every angled-launch problem.` },
+<p>To work out the sideways and up-and-down motions separately, you first need to know how much of the launch speed goes each way. Splitting a velocity into these two parts is called <b>resolving</b> it, and the two parts are its <b>components</b>.</p>
+<p>From your formula sheet: ${vH} = ${i("v")} cos ${th} and ${vV} = ${i("v")} sin ${th}, where ${th} is the angle measured up from the horizontal.</p>
+${fig(velTriangle({ down: false }), "v is the long side (hypotenuse). v<sub>H</sub> is next to θ, so it uses cos. v<sub>V</sub> is opposite θ, so it uses sin.")}
+<p><b>Why cos for sideways?</b> The launch velocity is the long side of a right-angled triangle (the hypotenuse). The sideways part sits next to the angle ${th} (the adjacent side), so it uses cos. The up-and-down part sits opposite ${th}, so it uses sin.</p>
+<p>If a question gives the angle from the <b>vertical</b> instead, take it away from 90° first.</p>
+<h3>Putting components back together</h3>
+<p>To go the other way, use Pythagoras and tan: ${i("v")} = √(${vH}<sup>2</sup> + ${vV}<sup>2</sup>) and tan ${th} = ${frac(vV, vH)}.</p>
+<p>A good habit: after resolving, put the components back together and check you get the original speed. Make sure your calculator is in <b>degrees</b>.</p>
+<p>A steeper angle sends more of the speed upwards (a higher, longer flight) and less sideways (slower across the ground). At 45°, the two components are equal.</p>
+${exam(`Show the formula with the numbers in: "${vH} = 18.0 cos 35.0° = 14.7 ${MS}". Markers give marks for working, not just the answer.`)}`,
+      example: { q: `A soccer ball is kicked at 18.0 ${MS} at 35.0° above the horizontal. Find its components.`, steps: [`Sideways: ${vH} = 18.0 cos 35.0° = 14.7 ${MS}`, `Up and down: ${vV} = 18.0 sin 35.0° = 10.3 ${MS} upwards`, `Check: √(14.7<sup>2</sup> + 10.3<sup>2</sup>) = 18.0 ${MS}, the original speed.`] },
+      learned: `Resolving splits one angled velocity into <b>two separate starting velocities</b>: ${vH} for the sideways motion and ${vV} for the up-and-down motion. It's the first line of every angled-launch problem.` },
     { id: "horizontal-launch", title: "Projectiles launched horizontally", li: [2], solo: "M", outline: [8, 12, 13, 15], skills: ["horiz", "indep"],
-      sc: ["I can calculate the time of flight of a horizontally launched projectile from its launch height.", "I can calculate its range and its vertical velocity on landing, using either sign convention consistently."],
+      sc: ["I can calculate how long a horizontally launched projectile is in the air from its launch height.", "I can calculate how far it travels and how fast it is moving downwards when it lands, sticking to one sign convention."],
+      words: [["Launched horizontally", "Thrown straight out sideways, with no upward or downward speed at the start."], ["Time of flight", "How long the projectile is in the air."], ["Range", "How far it travels sideways before it lands."], ["Sign convention", "Your choice of which direction, up or down, counts as positive."]],
       notes: `
-<p>"Launched horizontally" means the launch velocity has <b>no vertical component</b>: vertically ${v0} = 0, and ${vH} equals the launch speed. Vertically, the projectile falls from rest exactly like a dropped object.</p>
-${fig(trajectories([{ v: 8, th: 0, h: 20, label: "", col: "amber" }]), "Launched horizontally from 20.0 m at 8.00 m s⁻¹: it lands 16.2 m out after 2.02 s.")}
-<p><b>Time of flight</b> comes from the vertical motion: ${vec("s")} = ${vec("v", "0")}${i("t")} + ½${vec("a")}${i("t")}<sup>2</sup> with ${v0} = 0 gives ${i("s")} = ½${i("at")}<sup>2</sup>, so ${i("t")} = √(${frac(`2${i("s")}`, i("a"))}). This rearranged form isn't on the formula sheet: build it each time.</p>
-<p><b>Range</b> comes from the horizontal motion: with ${i("a")} = 0, range = ${vH}${i("t")}.</p>
-<p><b>Two sign conventions.</b> <b>Down as positive</b> suits horizontal launches: everything after launch moves down, so ${i("s")}, ${i("a")} and ${vV} are all positive. <b>Up as positive</b> gives ${i("a")} = −9.80 ${MS2} and a negative displacement and vertical velocity. Both give the same answer in words. Choose one, state it in your first line, and never mix them in one problem: ${i("s")} = +20.0 m with ${i("a")} = −9.80 ${MS2} gives a negative ${i("t")}<sup>2</sup>.</p>
+<p>"Launched horizontally" means thrown straight out sideways, like a ball rolling off a table. At the start there is <b>no up-and-down speed</b>: vertically, ${v0} = 0. All of the launch speed is sideways, so ${vH} equals the launch speed.</p>
+<p>Up and down, the projectile simply falls from rest, exactly like something you drop.</p>
+${fig(trajectories([{ v: 8, th: 0, h: 20, label: "", col: "amber" }]), "Thrown sideways from 20.0 m at 8.00 m s⁻¹: it lands 16.2 m out after 2.02 s.")}
+<h3>How long is it in the air?</h3>
+<p>The <b>time of flight</b> comes from the fall. Use ${vec("s")} = ${vec("v", "0")}${i("t")} + ½${vec("a")}${i("t")}<sup>2</sup> with ${v0} = 0. That leaves ${i("s")} = ½${i("at")}<sup>2</sup>, so ${i("t")} = √(${frac(`2${i("s")}`, i("a"))}). This rearranged version isn't on the formula sheet, so build it from the sheet each time.</p>
+<h3>How far does it go?</h3>
+<p>The <b>range</b> comes from the sideways motion. Sideways speed doesn't change, so range = ${vH}${i("t")}.</p>
+<h3>Choosing up or down as positive</h3>
+<p>You can pick either direction as positive, as long as you stick with it for the whole problem.</p>
+<ul><li><b>Down positive</b> is handy for horizontal launches. Everything after launch moves down, so ${i("s")}, ${i("a")} and ${vV} are all positive.</li><li><b>Up positive</b> makes ${i("a")} = −9.80 ${MS2}, and the displacement and vertical velocity negative.</li></ul>
+<p>Both give the same answer in words. Never mix them in one problem: ${i("s")} = +20.0 m with ${i("a")} = −9.80 ${MS2} gives a negative ${i("t")}<sup>2</sup>, which is impossible.</p>
+${exam(`Start with a line like "Taking down as positive: ${v0} = 0, ${i("a")} = +9.80 ${MS2}, ${i("s")} = +20.0 m." Give final directions in words, for example "7.07 ${MS} downwards".`)}
 ${cases}`,
-      example: { q: `A stone is thrown horizontally at 8.00 ${MS} from a cliff 20.0 m high. ${NOAIR} Find the time of flight and the range.`, steps: [`Down positive. Vertically: ${v0} = 0, ${i("a")} = 9.80 ${MS2}, ${i("s")} = 20.0 m`, `${i("t")} = √(${frac("2 × 20.0", "9.80")}) = 2.02 s`, `Horizontally: range = 8.00 × 2.02 = 16.2 m from the base`] },
-      learned: `For a horizontal launch, <b>the height alone sets the time of flight</b>, and the launch speed then sets how far it goes in that time. A faster launch lands further away, but not sooner.` },
+      example: { q: `A stone is thrown horizontally at 8.00 ${MS} from a cliff 20.0 m high. ${NOAIR} Find the time of flight and the range.`, steps: [`Down positive. Up and down: ${v0} = 0, ${i("a")} = 9.80 ${MS2}, ${i("s")} = 20.0 m`, `${i("t")} = √(${frac("2 × 20.0", "9.80")}) = 2.02 s`, `Sideways: range = 8.00 × 2.02 = 16.2 m from the base of the cliff`] },
+      learned: `For a horizontal launch, <b>the height alone decides how long it's in the air</b>. The launch speed then decides how far it goes in that time. Throwing faster makes it land further away, but not sooner.` },
     { id: "angled-launch", title: "Angled launch to the same height", li: [2], solo: "M", outline: [8, 12, 14, 15], skills: ["ang", "comp"],
-      sc: ["I can calculate the time to the top, the time of flight and the maximum height when the launch and landing heights are equal.", "I can calculate the range as " + vH + " × time of flight."],
+      sc: ["I can calculate the time to the top, the time of flight and the maximum height when a projectile lands at the same height it was launched from.", `I can calculate the range as ${vH} × time of flight.`],
+      words: [["Maximum height", `The highest point of the flight, where the projectile stops going up for an instant (${vV} = 0).`], ["Time to the top", "How long it takes to reach the maximum height."], ["Symmetrical", "The same on both sides: the way down mirrors the way up."]],
       notes: `
-<p>For a projectile launched at an angle that lands at its launch height, resolve first: ${vH} = ${i("v")} cos ${th} (constant) and ${vV} = ${i("v")} sin ${th} (the vertical ${v0}). Take <b>up as positive</b>, so ${i("a")} = −9.80 ${MS2}.</p>
-${fig(pathVectors({ v: 16, th: 50, comps: true, showA: false }), "Without air resistance the path is a symmetrical parabola: the time up equals the time down.")}
-<p><b>Time to the top:</b> at maximum height ${vV} = 0, so ${vec("v")} = ${vec("v", "0")} + ${vec("a")}${i("t")} gives 0 = ${i("v")} sin ${th} − 9.80${i("t")}.</p>
-<p><b>Time of flight:</b> the motion is symmetrical (no air resistance), so the total time is twice the time to the top. Equivalently, it leaves with +${vV} and lands with −${vV}.</p>
-<p><b>Maximum height:</b> ${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")} vertically with ${i("v")} = 0 and ${v0} = ${i("v")} sin ${th}, giving ${i("s")} = ${frac(`${vV}<sup>2</sup>`, "2 × 9.80")}.</p>
-<p><b>Range:</b> range = ${vH} × time of flight. Common errors: using the launch speed instead of a component, and using the time to the top instead of the whole flight.</p>`,
-      example: { q: `A golf ball is struck from level ground at 25.0 ${MS} at 35.0° and lands at the same height. ${NOAIR} Find its maximum height, time of flight and range.`, steps: [`Up positive. ${vH} = 25.0 cos 35.0° = 20.5 ${MS}; ${vV} = 25.0 sin 35.0° = 14.3 ${MS} (keep the unrounded values in your calculator)`, `0 = 14.3<sup>2</sup> + 2(−9.80)${i("s")}, so ${i("s")} = 10.5 m`, `0 = 14.3 − 9.80${i("t")}: ${i("t")}<sub>up</sub> = 1.46 s, so time of flight = 2.93 s`, `range = ${vH}${i("t")} = 20.48 × 2.926 = 59.9 m (rounding first, 20.5 × 2.93, would give 60.1 m)`] },
-      learned: `An angled launch is <b>a vertical throw and a horizontal glide happening together</b>: the vertical part (with ${vV} = 0 at the top) gives the time and height, and the horizontal part turns that time into a range.` },
+<p>Now the projectile is launched at an angle and lands at the same height it started, like a golf ball on flat ground. First split the launch velocity: ${vH} = ${i("v")} cos ${th}, which stays the same, and ${vV} = ${i("v")} sin ${th}, which is the starting vertical velocity. Take <b>up as positive</b>, so ${i("a")} = −9.80 ${MS2}.</p>
+${fig(pathVectors({ v: 16, th: 50, comps: true, showA: false }), "Without air resistance the path is symmetrical: the time up equals the time down.")}
+<h3>Time to the top</h3>
+<p>At the highest point the projectile stops going up for an instant, so ${vV} = 0 there. Use ${vec("v")} = ${vec("v", "0")} + ${vec("a")}${i("t")} vertically: 0 = ${i("v")} sin ${th} − 9.80${i("t")}.</p>
+<h3>Time of flight</h3>
+<p>Without air resistance the flight is <b>symmetrical</b>: the way down mirrors the way up. So the total time is <b>twice the time to the top</b>. (Another way to see it: it leaves going up at ${vV} and lands going down at the same speed.)</p>
+<h3>Maximum height</h3>
+<p>Use ${i("v")}<sup>2</sup> = ${v0}<sup>2</sup> + 2${i("as")} vertically, with ${i("v")} = 0 at the top and ${v0} = ${i("v")} sin ${th}. This gives ${i("s")} = ${frac(`${vV}<sup>2</sup>`, "2 × 9.80")}.</p>
+<h3>Range</h3>
+<p>range = ${vH} × time of flight.</p>
+<p><b>Two common mistakes:</b> using the launch speed instead of a component, and using the time to the top instead of the whole flight time.</p>
+${exam(`Write "At maximum height ${vV} = 0" whenever you use the top of the flight. It tells the marker why you've put 0 into the formula.`)}`,
+      example: { q: `A golf ball is hit from level ground at 25.0 ${MS} at 35.0° and lands at the same height. ${NOAIR} Find its maximum height, time of flight and range.`, steps: [`Up positive. Components: ${vH} = 25.0 cos 35.0° = 20.5 ${MS}; ${vV} = 25.0 sin 35.0° = 14.3 ${MS}`, `${vV} = 0 at the top: 0 = 14.3<sup>2</sup> + 2(−9.80)${i("s")}, so ${i("s")} = 10.5 m`, `0 = 14.3 − 9.80${i("t")}: time to the top = 1.46 s, so time of flight = 2.93 s`, `range = ${vH}${i("t")} = 20.48 × 2.926 = 59.9 m (rounding first, 20.5 × 2.93, would give 60.1 m)`] },
+      learned: `An angled launch is <b>an upward throw and a sideways glide happening together</b>. The up-and-down part (with ${vV} = 0 at the top) gives the time and the height. The sideways part turns that time into a distance.` },
     { id: "velocity-any-time", title: "Velocity at any moment", li: [2], solo: "R", outline: [9, 16], skills: ["velat"],
-      sc: ["I can find both velocity components at any time after launch.", "I can combine them by vector addition to give the magnitude and direction of the velocity."],
+      sc: ["I can find both components of a projectile's velocity at any time after launch.", "I can combine them to give the size and direction of the velocity."],
+      words: [["Instant", "One particular moment in time."], ["Direction of a velocity", "For a projectile, the angle above or below the horizontal that it is moving at."], ["Scale diagram", "A drawing where every arrow is a set length per unit, so you can measure the answer."]],
       notes: `
-<p>At any moment, the projectile's velocity is the <b>vector sum of its two components</b>. ${vH} never changes. ${vV} at time ${i("t")} comes from ${vec("v")} = ${vec("v", "0")} + ${vec("a")}${i("t")} vertically.</p>
-${fig(velTriangle({ down: true }), "On the way down, v<sub>V</sub> points down: the velocity is below the horizontal.")}
-<p><b>The method:</b> (1) ${vH} = ${i("v")} cos ${th} (or the launch speed for a horizontal launch); (2) up positive, ${vV} = ${i("v")} sin ${th} − 9.80${i("t")}: a positive answer means still rising, a negative one means falling; (3) draw the vector triangle; (4) magnitude ${i("v")} = √(${vH}<sup>2</sup> + ${vV}<sup>2</sup>); (5) direction tan ${th} = ${frac(`|${vV}|`, vH)}, stated as "above" or "below the horizontal".</p>
-<p>You can also find the velocity with a <b>scale diagram</b>: draw ${vH} and ${vV} to scale head to tail and measure the resultant. Trigonometry is more precise, so it's usually preferred in tests.</p>
-<p>This links lesson 3 (components), lesson 2 (${vH} constant, ${vV} changing) and vector addition from lesson 1. The same method gives the velocity at landing.</p>`,
-      example: { q: `A ball is launched horizontally at 58.9 ${MS} from a high platform and lands 0.721 s later. ${NOAIR} Find its velocity on impact.`, steps: [`Down positive. ${vH} = 58.9 ${MS} (constant)`, `${vV} = 0 + 9.80 × 0.721 = 7.07 ${MS} down`, `${i("v")} = √(58.9<sup>2</sup> + 7.07<sup>2</sup>) = 59.3 ${MS}`, `tan ${th} = ${frac("7.07", "58.9")}, ${th} = 6.84° below the horizontal`] },
-      learned: `Velocity at any instant is <b>the constant ${vH} added, as a vector, to the changing ${vV}</b>. Its direction is the tangent to the path: above the horizontal while rising, horizontal at the top, below while falling.` },
+<p>To find how fast a projectile is going at a particular moment, and in which direction, put its two components back together.</p>
+<ul><li>${vH} never changes.</li><li>${vV} at time ${i("t")} comes from ${vec("v")} = ${vec("v", "0")} + ${vec("a")}${i("t")}, using the up-and-down numbers only.</li></ul>
+${fig(velTriangle({ down: true }), "On the way down, v<sub>V</sub> points down, so the velocity points below the horizontal.")}
+<h3>Step by step</h3>
+<ol><li>Sideways: ${vH} = ${i("v")} cos ${th} (or just the launch speed for a horizontal launch).</li>
+<li>Up and down, up positive: ${vV} = ${i("v")} sin ${th} − 9.80${i("t")}. A positive answer means it's still going up. A negative answer means it's coming down.</li>
+<li>Sketch the two components head to tail as a right-angled triangle.</li>
+<li>Size: ${i("v")} = √(${vH}<sup>2</sup> + ${vV}<sup>2</sup>).</li>
+<li>Direction: tan ${th} = ${frac(`|${vV}|`, vH)}. Say whether it's above or below the horizontal.</li></ol>
+<p>You could also draw the triangle to scale and measure it (a <b>scale diagram</b>), but trigonometry is more precise, so it's what tests usually expect.</p>
+<p>This lesson joins up three earlier ones: splitting into components (lesson 3), ${vH} staying the same while ${vV} changes (lesson 2), and adding vectors (lesson 1). The same steps give the velocity just before it lands.</p>
+${exam(`Give both the size and the direction: "59.3 ${MS} at 6.84° below the horizontal". A size on its own is a speed, not a velocity.`)}`,
+      example: { q: `A ball is launched horizontally at 58.9 ${MS} from a high platform and lands 0.721 s later. ${NOAIR} Find its velocity when it lands.`, steps: [`Down positive. Sideways: ${vH} = 58.9 ${MS} (doesn't change)`, `Up and down: ${vV} = 0 + 9.80 × 0.721 = 7.07 ${MS} down`, `Size: ${i("v")} = √(58.9<sup>2</sup> + 7.07<sup>2</sup>) = 59.3 ${MS}`, `Direction: tan ${th} = ${frac("7.07", "58.9")}, so ${th} = 6.84° below the horizontal`] },
+      learned: `The velocity at any moment is <b>the steady ${vH} added to the changing ${vV}</b>. It always points along the path: above the horizontal on the way up, level at the top, below on the way down.` },
     { id: "angle-speed-height", title: "Launch angle, speed and height", li: [3], solo: "R", outline: [15, 17, 18, 19], skills: ["anglemc", "compangle", "rangeT"],
-      sc: ["I can explain qualitatively why 45° gives the maximum range when the launch and landing heights are equal.", "I can describe the relationship between launch angles that give the same range.", "I can explain how launch height, speed and angle affect the time of flight, maximum height and range, and calculate a range when the flight time is given."],
+      sc: ["I can explain in words why 45° gives the greatest range when a projectile lands at its launch height.", "I can describe which pairs of launch angles give the same range.", "I can explain how launch height, speed and angle change the time of flight, maximum height and range, and calculate a range when the flight time is given."],
+      words: [["Complementary angles", "Two angles that add to 90°, like 30° and 60°."], ["Trade-off", "When improving one thing makes another thing worse."], ["Qualitative", "Explained in words, without calculating."], ["Variable", "Something in an experiment that can change, like the launch angle or the range."]],
       notes: `
-<p>Range = ${vH} × time of flight. Changing the launch changes both factors, and the range depends on how they trade off.</p>
-${fig(trajectories([{ v: 15, th: 30, label: "30°", col: "teal" }, { v: 15, th: 45, label: "45°", col: "amber" }, { v: 15, th: 60, label: "60°", col: "red" }]), "Same speed: 45° goes furthest; 30° and 60° land in the same place.")}
-<p><b>Angle.</b> A steeper launch gives a bigger ${vV}, so a longer flight and a greater maximum height, but a smaller ${vH}. At 45° the components are equal and the range is greatest (for equal launch and landing heights). <b>Complementary angles</b>, ${th} and 90° − ${th}, give the same range: the steeper one stays up longer but moves sideways more slowly, and the effects cancel exactly.</p>
-<p><b>Speed.</b> A faster launch at the same angle increases both components: longer time of flight, greater maximum height and greater range.</p>
-<p><b>Launch height.</b> Launching from higher up gives more time to fall, so a longer time of flight and range, and a greater maximum height above the ground (the launch height is added on). When the launch point is above the landing point (a shot put, a javelin), the angle for maximum range is <b>less than 45°</b>: the projectile already has extra fall time, so more of the speed is better spent horizontally. The greater the height, the smaller the best angle.</p>
+<p>Range = ${vH} × time of flight. Anything that changes the launch changes both of these, and the range depends on the balance between them.</p>
+${fig(trajectories([{ v: 15, th: 30, label: "30°", col: "teal" }, { v: 15, th: 45, label: "45°", col: "amber" }, { v: 15, th: 60, label: "60°", col: "red" }]), "Same speed: 45° goes furthest, and 30° and 60° land in the same place.")}
+<h3>Launch angle</h3>
+<p>A steeper launch sends more of the speed upwards, so the projectile goes higher and stays up longer. But less speed goes sideways, so it moves across the ground more slowly. It's a <b>trade-off</b>.</p>
+<ul><li>At <b>45°</b>, the sideways and upward parts are equal and the range is greatest (when it lands at the same height it was launched from).</li>
+<li>Two angles that add to 90° (<b>complementary angles</b>, like 30° and 60°) give the same range. The steeper one stays up longer but moves sideways more slowly, and the two effects cancel exactly.</li></ul>
+<h3>Launch speed</h3>
+<p>Launching faster at the same angle increases both components. The projectile stays up longer, goes higher and travels further.</p>
+<h3>Launch height</h3>
+<p>Launching from higher up gives the projectile more time to fall, so it stays up longer and travels further. Its highest point is also higher above the ground, because the launch height is added on.</p>
+<p>This changes the best angle. When the launch point is above the ground (a shot put or javelin leaves the hand at about head height), the best angle is <b>less than 45°</b>. The projectile already gets extra time in the air from the height, so it's better to put more of the speed into moving sideways. The higher the launch, the smaller the best angle.</p>
 ${fig(trajectories([{ v: 12, th: 45, h: 2.2, label: "45°", col: "amber" }, { v: 12, th: 40, h: 2.2, label: "40°", col: "teal" }]), "Launched 2.2 m above the ground at 12 m s⁻¹, a 40° launch (teal) goes slightly further than 45° (orange).")}
-<p><b>When the flight time is given</b> (for example a launch from a height, which you don't need to analyse vertically in this course), the range is still simply ${vH} × ${i("t")}.</p>
-<p>A projectile launcher lets you investigate these effects experimentally: change one variable (angle or height), keep the others constant, and measure the range. This is a common Practical Design Investigation (PDI) design.</p>`,
-      example: { q: `A shot is released 2.10 m above the ground at 13.0 ${MS} at 38.0° and is in the air for 1.86 s. ${NOAIR} How far does it travel?`, steps: [`The flight time is given, so only the horizontal motion is needed (no sign convention required).`, `${vH} = 13.0 cos 38.0° = 10.24 ${MS}, constant (keep it unrounded)`, `range = ${vH}${i("t")} = 10.24 × 1.86 = 19.1 m`] },
-      learned: `Range is <b>a trade-off between time in the air (set by ${vV} and height) and horizontal speed (${vH})</b>. That's why 45° is best at equal heights, why complementary angles tie, and why a raised launch favours an angle below 45°.` },
+<h3>When the time of flight is given</h3>
+<p>Some questions tell you how long the projectile is in the air, for example a launch from a height. Then you only need the sideways motion: range = ${vH}${i("t")}.</p>
+<p>You can test all of this with a projectile launcher. Change one <b>variable</b> (the angle or the height), keep everything else the same, and measure the range. This is a common design for the Practical Design Investigation (PDI).</p>
+${exam(`In "explain" questions, name both effects of the change: "A larger angle increases ${vV}, so the time of flight increases, but it decreases ${vH}, so the projectile moves sideways more slowly."`)}`,
+      example: { q: `A shot put is released 2.10 m above the ground at 13.0 ${MS} at 38.0° and is in the air for 1.86 s. ${NOAIR} How far does it travel?`, steps: [`The time of flight is given, so only the sideways motion is needed (no sign convention required).`, `${vH} = 13.0 cos 38.0° = 10.24 ${MS}, which doesn't change (keep it unrounded)`, `range = ${vH}${i("t")} = 10.24 × 1.86 = 19.1 m`] },
+      learned: `Range is <b>a trade-off between time in the air (from ${vV} and the launch height) and sideways speed (${vH})</b>. That's why 45° is best at equal heights, why complementary angles tie, and why a raised launch needs an angle below 45°.` },
     { id: "multi-image", title: "Multi-image representations", li: [3], solo: "R", outline: [20], skills: ["multi", "monkey"],
-      sc: ["I can use a multi-image representation to show that " + vH + " is constant and that the vertical motion accelerates.", "I can calculate velocities and the acceleration due to gravity from a multi-image representation, and evaluate the result with a percentage error."],
+      sc: [`I can use a multi-image to show that ${vH} stays the same and that the up-and-down motion speeds up.`, "I can calculate velocities and g from a multi-image, and judge the result using percentage error."],
+      words: [["Multi-image representation", "A picture showing an object at several positions, taken at equal time gaps, like a strobe photo or overlaid video frames."], [`Time interval, Δ${i("t")}`, "The time between one image and the next."], ["Accepted value", `The value scientists agree on, like ${i("g")} = 9.80 ${MS2}.`], ["Percentage error", "How far your result is from the accepted value, as a percentage."]],
       notes: `
-<p>A <b>multi-image representation</b> (strobe photograph, or video frames overlaid) shows an object's position at <b>equal time intervals</b> Δ${i("t")}. It turns a motion into data you can measure.</p>
-${fig(twoBalls(7, 0.05, 2.2), "Images every 0.05 s. Horizontal gaps are equal; vertical gaps grow; the two balls stay level.")}
-<p><b>Horizontally:</b> equal gaps mean equal distances in equal times, so ${vH} is constant: ${vH} = gap ÷ Δ${i("t")}.</p>
-<p><b>Vertically:</b> the gaps grow by the same amount each interval, showing a constant downward acceleration. For a ball dropped from rest, the distance fallen after ${i("n")} intervals gives ${i("a")} = ${frac(`2${i("s")}`, `${i("t")}<sup>2</sup>`)} with ${i("t")} = ${i("n")}Δ${i("t")}. Convert centimetres to metres first.</p>
-<p><b>Evaluating:</b> compare an experimental value with the accepted value using percentage error = ${frac("|measured − accepted|", "accepted")} × 100. A small error suggests an accurate result; reading positions off blurred images is a common source of uncertainty.</p>
+<p>A <b>multi-image representation</b> shows a moving object at several moments, with the <b>same time gap</b> Δ${i("t")} between each image. It might be a strobe photo or video frames laid over each other. Because the time gaps are equal, you can measure the motion straight off the picture.</p>
+${fig(twoBalls(7, 0.05, 2.2), "Images every 0.05 s. The sideways gaps are equal, the downward gaps grow, and the two balls stay level.")}
+<h3>Sideways</h3>
+<p>Equal gaps mean the object moves the same distance in each time interval, so ${vH} stays the same. Work it out with ${vH} = gap ÷ Δ${i("t")}.</p>
+<h3>Up and down</h3>
+<p>The gaps get bigger by the same amount each time, which shows a steady downward acceleration. For a ball dropped from rest that has fallen a distance ${i("s")} after ${i("n")} intervals: ${i("t")} = ${i("n")}Δ${i("t")} and ${i("a")} = ${frac(`2${i("s")}`, `${i("t")}<sup>2</sup>`)}. Convert centimetres to metres first.</p>
+<h3>How good is the result?</h3>
+<p>Compare your value with the <b>accepted value</b> using percentage error = ${frac("|measured − accepted|", "accepted")} × 100. A small percentage error means your result is accurate. Reading positions off blurry images is a common source of uncertainty.</p>
 ${fig(monkeyHunter(), "The monkey and the hunter: gravity pulls the dart and the monkey down by ½gt² in the same time.")}
-<p><b>The monkey and the hunter</b> is the classic test of independence. A dart is aimed straight at a monkey, which drops at the instant the dart is fired. Without gravity the dart would travel along the line of aim; with gravity both fall the same ½${i("gt")}<sup>2</sup> in the same time, so the dart hits, whatever its speed (as long as it reaches the monkey before they hit the ground). Video analysis of sports such as shot put works the same way as a multi-image.</p>`,
-      example: { q: `In a multi-image taken every 0.0200 s, a ball dropped from rest at the first image falls 24.0 cm in 11 intervals. The accepted value of ${i("g")} is 9.80 ${MS2}. Find the acceleration and the percentage error.`, steps: [`Down positive. ${i("t")} = 11 × 0.0200 = 0.220 s; ${i("s")} = 0.240 m; ${v0} = 0`, `${i("a")} = ${frac("2 × 0.240", "0.220<sup>2</sup>")} = 9.92 ${MS2}`, `% error = ${frac("|9.92 − 9.80|", "9.80")} × 100 = 1.2%`] },
-      learned: `A multi-image is <b>a set of positions at equal times</b>, so spacing is velocity and changing spacing is acceleration. Measuring it lets you prove independence (and find ${i("g")}) from evidence rather than taking it on trust.` },
+<h3>The monkey and the hunter</h3>
+<p>This is the classic test of the idea that sideways and up-and-down motions don't affect each other. A dart is aimed straight at a monkey hanging from a branch. The monkey lets go at the exact moment the dart is fired.</p>
+<p>Without gravity, the dart would fly along the line it was aimed. With gravity, the dart and the monkey both fall the same distance, ½${i("gt")}<sup>2</sup>, in the same time. So the dart still hits the monkey, whatever its speed, as long as it reaches the monkey before both hit the ground.</p>
+<p>Video analysis of sport, like a shot put throw, works the same way as a multi-image.</p>
+${exam(`Point to the evidence in the image: "The horizontal gaps are equal, so ${vH} is constant. The vertical gaps increase by equal amounts, so the vertical acceleration is constant."`)}`,
+      example: { q: `In a multi-image taken every 0.0200 s, a ball dropped from rest at the first image falls 24.0 cm in 11 intervals. The accepted value of ${i("g")} is 9.80 ${MS2}. Find its acceleration and the percentage error.`, steps: [`Down positive. ${i("t")} = 11 × 0.0200 = 0.220 s; ${i("s")} = 0.240 m; ${v0} = 0 (dropped at the first image)`, `${i("a")} = ${frac("2 × 0.240", "0.220<sup>2</sup>")} = 9.92 ${MS2}`, `% error = ${frac("|9.92 − 9.80|", "9.80")} × 100 = 1.2%`] },
+      learned: `A multi-image shows <b>positions at equal times</b>: the spacing tells you the velocity, and how the spacing changes tells you the acceleration. Measuring it lets you prove from evidence that the two motions are independent, and even find ${i("g")}.` },
     { id: "drag", title: "Drag and terminal velocity", li: [4], solo: "M", outline: [21, 22, 23, 24], skills: ["dragmc"],
-      sc: ["I can explain how speed, cross-sectional area and the density of the medium affect the drag force.", "I can explain terminal velocity as the point where drag makes the net force zero, and describe where it happens."],
+      sc: ["I can explain how speed, cross-sectional area and the density of the medium change the drag force.", "I can explain terminal velocity as the point where drag balances the driving force so the net force is zero, and give examples."],
+      words: [["Medium", "The substance something moves through, like air or water."], ["Drag", "The push back from the medium that acts against a moving object."], ["Cross-sectional area", "The area of the object facing the way it's moving."], ["Density", "How much mass is packed into a space. Water is much denser than air."], ["Net force", "All the forces on an object added together."], ["Terminal velocity", "The steady top speed reached when drag balances the driving force."]],
       notes: `
-<p>A body moving through a <b>medium</b> (air, water) collides with the medium's particles and pushes them aside. The medium pushes back: the <b>drag force</b>, which always <b>opposes the motion</b> of the body through the medium.</p>
-<p><b>What affects drag:</b> <b>speed</b> (faster means more, and harder, collisions each second, so more drag); <b>cross-sectional area</b> (a bigger area facing the motion meets more of the medium); and the <b>density of the medium</b> (water is far denser than air, so drag in water is far greater). Shape and surface texture matter too, which is why cars and planes are streamlined.</p>
-${fig(fbd([{ dir: "down", len: 95, label: "weight", col: "ink" }, { dir: "up", len: 95, label: "drag", col: "teal" }], { body: "skydiver" }), "At terminal velocity, drag equals weight: zero net force.")}
-<p><b>Terminal velocity.</b> A falling skydiver starts slowly, so drag is small and the acceleration is close to ${i("g")}. As they speed up, drag grows, the net force shrinks and so does the acceleration. When drag equals the weight in size, the <b>net force is zero</b>: the acceleration is zero and the skydiver falls at a constant terminal velocity. Opening the parachute suddenly increases the area, so drag exceeds weight, the skydiver slows, and a new, lower terminal velocity is reached.</p>
+<p>Anything moving through air or water bumps into the particles of that substance and pushes them out of the way. The substance (the <b>medium</b>) pushes back. This push is the <b>drag force</b>, and it always acts <b>against the direction of motion</b>.</p>
+<h3>What makes drag bigger?</h3>
+<ul><li><b>Speed.</b> Moving faster means hitting more particles each second, and hitting them harder.</li>
+<li><b>Cross-sectional area.</b> A bigger area facing the motion meets more of the medium. A skydiver lying flat feels more drag than one diving head first.</li>
+<li><b>Density of the medium.</b> Water is much denser than air, so drag in water is much greater.</li></ul>
+<p>Shape and surface texture matter too, which is why cars and planes are <b>streamlined</b>.</p>
+${fig(fbd([{ dir: "down", len: 95, label: "weight", col: "ink" }, { dir: "up", len: 95, label: "drag", col: "teal" }], { body: "skydiver" }), "At terminal velocity, drag equals weight, so the net force is zero.")}
+<h3>Terminal velocity</h3>
+<p>Follow a skydiver after they jump:</p>
+<ol><li>At first they're slow, so drag is small. They speed up at almost 9.80 ${MS2}.</li>
+<li>As they speed up, drag grows. The <b>net force</b> (weight minus drag) gets smaller, so they speed up less quickly.</li>
+<li>Eventually drag is as big as their weight. The net force is zero, so the acceleration is zero. They now fall at a steady speed: their <b>terminal velocity</b>.</li>
+<li>Opening the parachute suddenly makes the area much bigger. Drag is now bigger than weight, so they slow down until drag and weight balance again, at a new, lower terminal velocity.</li></ol>
 ${fig(graph({ xlab: "time t (s)", ylab: "speed (m s⁻¹)", xmax: 30, ymax: 60, xstep: 5, ystep: 10, series: [{ pts: Array.from({ length: 61 }, (_, k) => { const t = k * 0.5; return [t, t < 18 ? 55 * Math.tanh((9.8 * t) / 55) : 6 + (55 * Math.tanh((9.8 * 18) / 55) - 6) * Math.exp(-(t - 18) * 1.5)]; }) }] }), "A skydive: speed rises to a terminal velocity, then drops to a lower terminal velocity after the parachute opens at 18 s.")}
-<p>Terminal velocity also sets the <b>top speed of a racing car</b>: at full throttle, drag rises with speed until it balances the maximum driving force.</p>
-<p>In the lab you can measure terminal velocity by dropping a ball bearing into a viscous liquid such as glycerol, or by dropping coffee filters or cupcake cases and varying their mass.</p>`,
-      example: { q: `A skydiver falls at terminal velocity. Explain how the drag force on them compares with their weight.`, steps: [`At terminal velocity the velocity is constant, so the acceleration is zero.`, `Zero acceleration means zero net force (Newton's first law), so the forces on the skydiver must balance.`, `The only forces are weight (down) and drag (up), so the drag force is equal in size to the weight and opposite in direction.`] },
-      learned: `Drag <b>grows with speed, area and the medium's density</b>, and always opposes motion. When it grows enough to balance the driving force (weight, or an engine), the net force is zero and the body moves at terminal velocity.` },
+<p>Terminal velocity also explains a <b>racing car's top speed</b>. At full power, drag grows with speed until it balances the biggest driving force the engine can give, so the car can't go any faster.</p>
+<p>You can measure terminal velocity in the lab by dropping a ball bearing into a thick liquid such as glycerol, or by dropping coffee filters or cupcake cases and changing their mass.</p>
+${exam(`"At terminal velocity, drag equals weight, so the net force is zero. The acceleration is therefore zero and the velocity is constant."`)}`,
+      example: { q: `A skydiver falls at terminal velocity. Explain how the drag force on them compares with their weight.`, steps: [`Terminal velocity means a steady speed, so the acceleration is zero.`, `No acceleration means no net force (Newton's first law): the forces must balance.`, `The only forces are weight (down) and drag (up), so drag is equal in size to the weight and points the opposite way.`] },
+      learned: `Drag <b>gets bigger with speed, area and the density of the medium</b>, and always acts against the motion. When it grows enough to balance the driving force (weight, or an engine), the net force is zero and the object moves at terminal velocity.` },
     { id: "air-resistance", title: "Air resistance and projectiles", li: [4], solo: "R", outline: [25, 26], skills: ["airmc"],
-      sc: ["I can describe and explain the effects of air resistance on both velocity components, the maximum height and the range.", "I can explain why, with air resistance, a projectile takes longer to fall from its maximum height than to rise to it."],
+      sc: ["I can describe and explain how air resistance changes both velocity components, the maximum height and the range.", "I can explain why, with air resistance, a projectile takes longer to fall from its highest point than to rise to it."],
+      words: [["Air resistance", "Drag from the air."], ["Decelerate", "Slow down."], ["Aerodynamics", "Designing a shape, surface or spin to control how the air pushes on an object."]],
       notes: `
-<p>Everything so far ignored air resistance. In reality drag acts on a projectile <b>opposite to its velocity</b>, so it has a horizontal part (always backwards) and a vertical part (down on the way up, up on the way down).</p>
-${fig(trajectories([{ v: 20, th: 45, label: "no air resistance", col: "amber" }, { v: 20, th: 45, drag: 0.02, label: "with air resistance", col: "teal", dash: "" }]), "Same launch. With air resistance the projectile rises less, travels less far, and comes down more steeply.")}
-<p><b>Horizontal component:</b> no longer constant. The backward drag decelerates it, so ${vH} decreases throughout the flight.</p>
-<p><b>Vertical component and maximum height:</b> on the way up, drag points down, adding to the weight. The upward deceleration is more than 9.80 ${MS2}, so ${vV} reaches zero sooner and the <b>maximum height is lower</b>.</p>
-<p><b>Time up versus time down:</b> rising, the deceleration is more than ${i("g")}, so the rise is quick. Falling, drag points up, opposing the weight, so the acceleration is less than ${i("g")} and the fall takes <b>longer</b> than the rise. The path is no longer symmetrical.</p>
-<p><b>Range:</b> less height means less time in the air, and ${vH} keeps falling, so the <b>range is shorter</b>. The projectile comes down more steeply than it went up. The angle for maximum range is also less than 45°.</p>
-<p>Engineers use <b>aerodynamics</b> (shape, texture and spin) to control these effects: dimples on a golf ball reduce drag, backspin produces lift, streamlined javelins and cars reduce drag, and spin makes a soccer ball swerve.</p>`,
-      example: { q: `Explain why a ball thrown upwards takes longer to come down than to go up, when air resistance acts.`, steps: [`Going up, drag acts down with the weight: net force bigger than ${i("mg")}, deceleration bigger than ${i("g")}, so the ball stops rising quickly.`, `Coming down, drag acts up against the weight: net force smaller than ${i("mg")}, acceleration smaller than ${i("g")}.`, `It falls the same height with a smaller acceleration, so the fall takes longer.`] },
-      learned: `Air resistance <b>always opposes the velocity</b>, so it steals horizontal speed, adds to gravity going up and fights it coming down. That single idea explains the lower height, shorter range, steeper fall and longer descent of a real projectile.` },
+<p>Up to now we've ignored the air. In real life, <b>air resistance</b> (drag from the air) acts on every projectile, always <b>opposite to the way it's moving</b>. So drag has a sideways part, which always points backwards, and an up-and-down part, which points down while the projectile rises and up while it falls.</p>
+${fig(trajectories([{ v: 20, th: 45, label: "no air resistance", col: "amber" }, { v: 20, th: 45, drag: 0.02, label: "with air resistance", col: "teal", dash: "" }]), "Same launch. With air resistance the projectile doesn't go as high, lands closer, and comes down more steeply.")}
+<h3>Sideways</h3>
+<p>${vH} no longer stays the same. Drag pushes backwards, so the projectile <b>decelerates</b> sideways for the whole flight.</p>
+<h3>Going up</h3>
+<p>On the way up, drag points down, adding to the weight. The projectile slows down faster than 9.80 ${MS2}, so it stops rising sooner and the <b>maximum height is lower</b>.</p>
+<h3>Coming down</h3>
+<p>On the way down, drag points up, working against the weight. The projectile speeds up more slowly than 9.80 ${MS2}, so the <b>fall takes longer than the rise</b>. The path is no longer symmetrical.</p>
+<h3>Range</h3>
+<p>A lower maximum height means less time in the air, and the sideways speed keeps dropping. Both make the <b>range shorter</b>. The projectile also comes down more steeply than it went up, and the best angle for maximum range is less than 45°.</p>
+<h3>Aerodynamics</h3>
+<p>Engineers and athletes use <b>aerodynamics</b> (shape, surface texture and spin) to control these effects. Dimples on a golf ball reduce drag. Backspin creates lift, keeping a ball up longer. Streamlined javelins and cars reduce drag. Spin makes a soccer ball curve.</p>
+${exam(`Link each effect to the direction of the drag: "On the way up, drag acts downwards, with the weight, so the net force is greater than ${i("mg")} and the deceleration is greater than ${i("g")}."`)}`,
+      example: { q: `Explain why a ball thrown upwards takes longer to come down than to go up, when air resistance acts.`, steps: [`Going up, drag acts down, with the weight. The net force is bigger than ${i("mg")}, so the deceleration is bigger than ${i("g")} and the ball stops rising quickly.`, `Coming down, drag acts up, against the weight. The net force is smaller than ${i("mg")}, so the acceleration is smaller than ${i("g")}.`, `It falls the same height with a smaller acceleration, so the fall takes longer.`] },
+      learned: `Air resistance <b>always acts against the velocity</b>. It slows the sideways motion, adds to gravity on the way up and works against gravity on the way down. That one idea explains why a real projectile doesn't go as high, lands closer, falls more steeply and takes longer to come down than to go up.` },
     { id: "putting-together", title: "Putting it together: projectiles in sport", li: [2, 3], solo: "E", outline: [8, 12, 13, 14, 15, 16, 19], skills: ["sport", "horiz", "ang", "velat", "rangeT"],
-      sc: ["I can choose the right case and method for an unfamiliar projectile problem.", "I can solve multi-step problems and evaluate whether the answer is realistic, including the effect of air resistance."],
+      sc: ["I can work out which type of launch an unfamiliar problem is and choose a method.", "I can solve problems with several steps and judge whether the answer is realistic, including the effect of air resistance."],
+      words: [["Context", "The real-life situation a question is set in, like a tennis serve."], ["Evaluate", "Make a judgement using evidence, such as your calculated answer."]],
       notes: `
-<p>SAT 1 and the exam set projectile questions in new contexts: tennis serves, golf drives, basketball shots, aerial skiing, a discus world record. The physics is always the same; the skill is <b>recognising which case you have</b> and planning before calculating.</p>
+<p>SAT 1 and the exam ask projectile questions in new situations: tennis serves, golf drives, basketball shots, aerial skiing, a discus world record. The physics never changes. The skill is <b>working out which type of launch you have</b>, then planning before you calculate.</p>
 ${fig(pathVectors({ v: 25, th: 35, comps: false }), "Before calculating, sketch the path and mark what you know at launch, at the top and at landing.")}
-<p><b>Plan:</b> (1) Sketch the path and state your sign convention. (2) Is it launched horizontally, at an angle to the same height, or with the flight time given? (3) Resolve the launch velocity. (4) Use the vertical motion for time and height; the horizontal motion for distance. (5) For a velocity, combine components by vector addition and give a direction in words.</p>
-<p><b>Evaluate:</b> real answers include air resistance, so a calculated golf drive of 200 m that really travels 180 m isn't a mistake: drag shortens the range. Questions often ask you to judge something ("Is the serve in?", "Is the record broken?"): compare your number with the given one and say what it means.</p>
+<h3>Plan before you calculate</h3>
+<ol><li>Sketch the path and state your sign convention.</li>
+<li>Decide which type it is: launched horizontally, launched at an angle and landing at the same height, or flight time given.</li>
+<li>Split the launch velocity into ${vH} and ${vV}.</li>
+<li>Use the up-and-down motion to find the time and the height. Use the sideways motion to find the distance.</li>
+<li>If you need a velocity, combine the components and give the direction in words.</li></ol>
+<h3>Check your answer makes sense</h3>
+<p>Real projectiles feel air resistance, so real distances are shorter than calculated ones. A golf drive you calculate as 200 m that really travels 180 m isn't a mistake: drag shortened it.</p>
+<p>Questions often ask you to <b>evaluate</b> ("Is the serve in?", "Is the record broken?"). Compare your number with the one in the question and say clearly what it means.</p>
+${exam(`Finish a judgement question with a full sentence: "The ball lands 18.0 m from the server, which is less than the 18.3 m to the service line, so the serve is in."`)}
 ${cases}`,
-      example: { q: `A tennis ball is served horizontally at 90.0 km h${u("^-1")} from 2.55 m above the court. The service line is 18.3 m away, and the net, 11.9 m away, is 0.914 m high. Does the serve clear the net and land in? ${NOAIR}`, steps: [`Down positive. 90.0 ÷ 3.6 = 25.0 ${MS} horizontally; vertically ${v0} = 0, ${i("a")} = 9.80 ${MS2}`, `Time to fall 2.55 m: ${i("t")} = √(${frac("2 × 2.55", "9.80")}) = 0.721 s, so range = 25.0 × 0.721 = 18.0 m, inside the 18.3 m service line`, `At the net: ${i("t")} = ${frac("11.9", "25.0")} = 0.476 s, it has fallen ½(9.80)(0.476)<sup>2</sup> = 1.11 m, so it is 1.44 m up: it clears the net. The serve is in.`, `Evaluate: real first serves travel at about 200 km h${u("^-1")}. Served horizontally at that speed the ball would land about 40 m away, far beyond the 23.8 m court: fast serves land in because they are hit downwards, not horizontally.`] },
-      learned: `Every projectile problem is <b>the same two independent motions linked by time</b>; only the context changes. Planning first (case, convention, components) is what turns an unfamiliar question into a familiar one.` },
+      example: { q: `A tennis ball is served horizontally at 90.0 km h${u("^-1")} from 2.55 m above the court. The service line is 18.3 m away, and the net, 11.9 m away, is 0.914 m high. Does the serve clear the net and land in? ${NOAIR}`, steps: [`Down positive. Convert the speed: 90.0 ÷ 3.6 = 25.0 ${MS} sideways. Up and down: ${v0} = 0, ${i("a")} = 9.80 ${MS2}`, `Time to fall 2.55 m: ${i("t")} = √(${frac("2 × 2.55", "9.80")}) = 0.721 s, so range = 25.0 × 0.721 = 18.0 m. That's inside the 18.3 m service line.`, `At the net: ${i("t")} = ${frac("11.9", "25.0")} = 0.476 s. It has fallen ½(9.80)(0.476)<sup>2</sup> = 1.11 m, so it is still 1.44 m up and clears the net. The serve is in.`, `Is that realistic? Real first serves go about 200 km h${u("^-1")}. Hit horizontally at that speed, the ball would land about 40 m away, far past the 23.8 m court. Fast serves only land in because they are hit downwards.`] },
+      learned: `Every projectile problem is <b>the same two separate motions, linked by time</b>. Only the situation changes. Planning first (which type, which sign convention, which components) turns an unfamiliar question into a familiar one.` },
   ],
 };
